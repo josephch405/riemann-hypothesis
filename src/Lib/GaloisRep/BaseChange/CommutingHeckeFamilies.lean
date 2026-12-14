@@ -523,8 +523,7 @@ lemma isCommutingHeckeFamily_of_isLocalRetraction {N : Subgroup (Gf E n)}
   · ext ⟨v, hv⟩
     exact h_mixed j x m v
   · ext ⟨v, hv⟩
-    exact heckeSplit_comm (hu x) (hu y) m m'
-      (levelSpace_anti (h_max x) hv) (levelSpace_anti (h_max y) hv)
+    exact heckeSplit_comm (hu x) (hu y) m m' (levelSpace_anti (h_max x) hv)
 
 /-- For a retraction `(a, r)` with `L = L₀.comap r ⊓ (B ⊓ C)` and `a g ∈ B ⊓ C`, the local Hecke
 operator of an `L₀`-bi-invariant function `f` restricted to `levelSpace π L` is the operator of
@@ -624,18 +623,21 @@ lemma isLocalRetraction_ofSplitPlace (n : Type*) [Fintype n] [DecidableEq n] {w 
     localLevel n (placesAbove E' {w}) = (intGL n Valued.v.integer).comap (atPlace u) := by
   -- As `u` is the only place above `w`, the set `placesAbove E' {w}` is `{u, star u}`, and the
   -- component of a unitary element at `star u` is determined by that at `u`.
+  have h_above : placesAbove E' {w} = {u, star u} := by
+    ext v
+    simp [placesAbove, ← below_star, h_unique, star_eq_iff_star_eq]
+    rw [eq_comm (a := star u)]
+  rw [h_above]
   refine ⟨?_, ?_, ?_⟩
   · -- (a) `atPlace w` is a retraction of the embedding at `w`
-    simp_all [IsLocalRetraction, SetLike.ext_iff]
+    simp [IsLocalRetraction, SetLike.ext_iff]
   · -- (b) the places above `w` and `w̄` are `u` and `ū`
-    simp_all [IsLocalRetraction, ← below_star, star_eq_iff_star_eq, atPlace_star_eq_one_iff,
-      atPlace_ofSplitPlace_of_ne, SetLike.ext_iff, placesAbove]
+    refine ⟨fun g ↦ Gf.supportedOn_mono (by simp) (ofSplitPlace_mem_supportedOn hu g),
+      atPlace_ofSplitPlace hu, ?_⟩
+    simp [SetLike.ext_iff, atPlace_star_eq_one_iff]
   · -- (c) the component at `ū` is integral exactly when that at `u` is
-    suffices h : ∀ x : Gf E' n,
-        atPlace u x ∈ localIntGL n u ↔ atPlace u x ∈ intGL n Valued.v.integer by
-      simp_all [← below_star, star_eq_iff_star_eq, SetLike.ext_iff, placesAbove, localLevel]
-    -- what is left: `localIntGL n u` is `GL_n` of the valuation integers at `u`
-    exact fun x ↦ Iff.rfl
+    change localLevel n {u, star u} = (localIntGL n u).comap (atPlace u)
+    simp [SetLike.ext_iff, localLevel]
 
 /-- The set of places of `E` lying outside `S`, `T`, and their conjugates. -/
 private noncomputable def remainingPlaces (S T : Set (FinPlace E)) : Set (FinPlace E) :=

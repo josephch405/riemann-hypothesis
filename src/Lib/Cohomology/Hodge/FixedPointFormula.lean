@@ -242,13 +242,13 @@ private lemma EtaleChart.jetTangentMap_comp_fst {X : CommAlg E ⥤ Type 1} (A : 
   simp only [jetTangentMap, Category.assoc, ← Functor.map_comp, h_fst_map]
 
 /-- Given a `k ⊕ T*`-morphism `γ` from the coordinate ring of an étale chart `A` with `d`
-coordinates, where `T` has dimension `d` and the tangent vectors of `X.map γ A.point` in distinct
-directions are distinct, the `ε`-coordinates of `A.jetTangentMap γ φ` define a linear isomorphism
+coordinates, suppose `T` has dimension `d` and distinct directions `φ` give distinct maps
+`A.jetTangentMap γ φ`. Then their `ε`-coordinates define a linear isomorphism
 `D : T ≃ₗ[k] (Fin d → k)`. -/
 private lemma EtaleChart.exists_linearEquiv_of_map_point_eq {X : CommAlg E ⥤ Type 1}
     (A : EtaleChart d X) {T : FGModuleCat k} (hT : finrank k T = d)
     (γ : A.coordRing ⟶ (restrictAlg E k).obj (CommAlgCat.of k (TrivSqZeroExt k (Dual k T))))
-    (h_inj : Function.Injective (jetTangent (W := restrictAlg E k ⋙ X) (X.map γ A.point))) :
+    (h_inj : Function.Injective (A.jetTangentMap γ)) :
     ∃ D : T ≃ₗ[k] (Fin d → k),
       ∀ φ : T, (fun i : Fin d ↦ (A.jetTangentMap γ φ (A.coordinate i)).snd) = D φ := by
   -- The coordinates of the tangent vector in the direction `φ` are linear in `φ` and
@@ -263,14 +263,10 @@ private lemma EtaleChart.exists_linearEquiv_of_map_point_eq {X : CommAlg E ⥤ T
     intro φ ψ h_eq
     -- The coordinates being étale, a tangent vector is determined by its base point and its
     -- coordinates.
-    have hg : A.jetTangentMap γ φ = A.jetTangentMap γ ψ :=
-      A.eq_of_fst_eq_of_snd_eq
+    apply h_inj
+    exact A.eq_of_fst_eq_of_snd_eq
         ((A.jetTangentMap_comp_fst γ φ).trans (A.jetTangentMap_comp_fst γ ψ).symm)
         (by rw [hL_coord, hL_coord, h_eq])
-    apply h_inj
-    change X.map _ (X.map γ A.point) = X.map _ (X.map γ A.point)
-    rw [← X.map_comp_apply, ← X.map_comp_apply]
-    exact congrArg (fun f ↦ X.map f A.point) hg
   exact ⟨L.linearEquivOfInjective hL (hT.trans (Module.finrank_fin_fun k).symm), hL_coord⟩
 
 section
@@ -309,7 +305,9 @@ lemma EtaleChart.tangent_mem_range_of_jet :
     (X.map_comp_apply γ _ _).symm
   -- The `ε`-coordinates of `A.jetTangentMap γ φ` give a linear isomorphism
   -- `D : T ≃ₗ[k] (Fin d → k)`.
-  obtain ⟨D, hL_coord⟩ := A.exists_linearEquiv_of_map_point_eq hT γ h_inj
+  have hγ : Function.Injective (A.jetTangentMap γ) := fun φ ψ h ↦
+    h_inj (by rw [h_jet_eq, h_jet_eq, h])
+  obtain ⟨D, hL_coord⟩ := A.exists_linearEquiv_of_map_point_eq hT γ hγ
   refine ⟨fun w hw ↦ ?_, D, fun φ α hα ↦ ?_⟩
   · -- A tangent vector `w` at the base point is given by a map `α`; it is `A.jetTangentMap γ φ`
     -- for the `φ` with the coordinates of `α`.
@@ -862,7 +860,7 @@ private lemma isPointSum_map_scaledGraph {E : Type} [Field E] [Algebra k E]
       V_le (hJ _ hw) hc_mem_O⟩
 
 /-- The local terms of the diagonal class. If `X` has an atlas of dimension `d`, some `δ` in
-`Hdg^d(X × X)` works for every field `E` of characteristic `0` over `k`, every separated `W` over
+`Hdg^d(X × X)` works for every field extension `E` of `k`, every separated `W` over
 `E` with field points in charts of dimension `d`, every `t : E` and all `u c : W ⟶ X` with reduced
 coincidences `s` and `n w = det((t du − dc)(du − dc)⁻¹)` at `w ∈ s`. (a) Some class relative to
 `offPoints s` (points avoiding `s`) is `n w • [dg/g]` near each `w`, where the functions `g` cut out
@@ -871,7 +869,7 @@ pulls back to `∑ n w • pointClass d w` along `scaledGraph t u c`, the map `w
 square-zero extensions, where `s_t(a, m) = (a, t m)`. -/
 lemma exists_diagonal_local_terms (hX : HasAtlas d X) :
     ∃ δ : HodgeH (freeAb.obj (X ⊗ X)) d,
-      ∀ {E : Type} [Field E] [CharZero E] [Algebra k E] {W : CommAlg E ⥤ Type 1}
+      ∀ {E : Type} [Field E] [Algebra k E] {W : CommAlg E ⥤ Type 1}
         [IsSeparatedFunctor W] [IsChartCovered d W] (u c : W ⟶ restrictAlg k E ⋙ X)
         (s : Finset (W.obj (of E E))) (t : E) (n : W.obj (of E E) → E),
         IsCoincidenceSet u c s → (∀ w ∈ s, HasJacobianRatio u c d t (n w) w) →
@@ -886,7 +884,7 @@ lemma exists_diagonal_local_terms (hX : HasAtlas d X) :
   -- `isPointSum_map_scaledGraph`.
   obtain ⟨δ, hδ⟩ := exists_diagonal_class hX
   refine ⟨.map (relFreeAb.π _) δ, ?_⟩
-  intro E _ _ _ W _ _ u c s t n hs hJ
+  intro E _ _ W _ _ u c s t n hs hJ
   let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
   -- Off `s` there is no coincidence, so `scaledGraph t u c` maps into the complement of the
   -- diagonal.
@@ -916,7 +914,7 @@ back, as `δ.baseChange` (`δ` read on `E`-algebras through `restrictAlg k E`), 
 reduced and form `s`, with Jacobian ratio `n w` at `w ∈ s`. -/
 lemma exists_diagonal_map_scaledGraph_eq_sum_pointClass (hX : HasAtlas d X) :
     ∃ δ : HodgeH (freeAb.obj (X ⊗ X)) d,
-      ∀ {E : Type} [Field E] [CharZero E] [Algebra k E] {W : CommAlg E ⥤ Type 1}
+      ∀ {E : Type} [Field E] [Algebra k E] {W : CommAlg E ⥤ Type 1}
         [IsSeparatedFunctor W] [IsChartCovered d W] (u c : W ⟶ restrictAlg k E ⋙ X)
         (s : Finset (W.obj (of E E))) (t : E) (n : W.obj (of E E) → E),
         IsCoincidenceSet u c s → (∀ w ∈ s, HasJacobianRatio u c d t (n w) w) →

@@ -220,10 +220,8 @@ lemma LValueData.hasLiftHeckePolynomial_trivialLift [WeilData E] :
 
 /-! ### Indices, masses and the real integral -/
 
-/-- The group `GL Unit (ResField w)` of invertible 1×1 matrices over the residue field `ResField w`
-at `w` has as many elements as the unit group `(ResField w)ˣ` of this field. -/
-lemma natCard_GL_unit_resField (w : FinPlace E) :
-    Nat.card (GL Unit (ResField w)) = Nat.card (ResField w)ˣ :=
+/-- Invertible 1×1 matrices over a semiring have the same cardinality as its units. -/
+lemma natCard_GL_unit (R : Type*) [Semiring R] : Nat.card (GL Unit R) = Nat.card Rˣ :=
   Nat.card_congr (Units.mapEquiv uniqueRingEquiv.toMulEquiv).toEquiv
 
 /-- Let `F` be the residue field at `w`. The matrix `inclMatrix F X.descentPair.incl` has one
@@ -245,7 +243,7 @@ lemma LValueData.index_rangeParabolic_incl (w : FinPlace E) :
   rw [card_ResField]
   apply Nat.eq_of_mul_eq_mul_right w.q_sub_one_pos
   rw [geom_sum_mul_of_one_le w.one_le_q]
-  simpa only [natCard_GL_unit_resField, Nat.card_units, X.index_stabilizer_inclMatrix_col,
+  simpa only [natCard_GL_unit, Nat.card_units, X.index_stabilizer_inclMatrix_col,
     card_ResField] using index_rangeParabolic_mul_card_GL (R := ResField w) X.descentPair.incl
 
 /-- The pairing `fockPairing R P Q = P(∂) Q (0)` of two polynomials over a commutative ring `R`
@@ -293,7 +291,7 @@ omit [DecidableEq n] in
 numbers `q - 1` of units of the residue fields at the places `X.chosenPlace`. -/
 lemma stdLevelIndex_chosenLevel :
     (stdLevelIndex X.chosenLevel : ℂ) = ∏ i : X.ChosenIndex, (((X.chosenPlace i).q : ℂ) - 1) := by
-  simp [stdLevelIndex, relIndex_levelOf, natCard_GL_unit_resField,
+  simp [stdLevelIndex, relIndex_levelOf, natCard_GL_unit,
     Nat.card_units, Nat.card_pi, card_ResField]
 
 /-- For lift data `X` let `i` be the index that the embedding `X.descentPair.incl : Unit ↪ n` picks.
@@ -342,7 +340,7 @@ lemma blockMass_eq_blockMeanSquare_div :
           ∏ i, (((X.chosenPlace i).q : ℂ) - 1) := by
         -- `Nat.card` is kept, so that `Nat.card_pi` splits the products of groups.
         simp +instances [DescentPair.blockMass, X.card_levelModulus_residueRing, Nat.card_pi,
-          natCard_GL_unit_resField, Nat.card_units, mul_pow, prod_mul_distrib, prod_pow,
+          natCard_GL_unit, Nat.card_units, mul_pow, prod_mul_distrib, prod_pow,
           card_ResField, DescentPair.rankDiff, -Nat.card_eq_fintype_card]
     _ = X.blockMeanSquare / stdLevelIndex X.chosenLevel := by
         simp only [X.stdLevelIndex_chosenLevel, blockMeanSquare, h_twist, prod_div_distrib,
@@ -490,7 +488,10 @@ private lemma petersson_constThetaLift_self [WeilData E] (h_rank : 2 < Fintype.c
 * the sum `vacuumSum` of the coefficients `(b(det g) * finMultiplier g ^ N)⁻¹` of the vacuum, with
   `b = charV = X.u1Char * upsilonU1 ^ (N / 2)` and `finMultiplier` the multiplier of the Weil
   representation. Here `g` runs over representatives of the finite points of `U(1)` modulo those
-  integral at every place other than the places of `X` and their conjugates. -/
+  integral at every place other than the places of `X` and their conjugates.
+
+The proof uses [Li, *Non-vanishing theorems for the cohomology of certain arithmetic quotients*
+(§2, Theorem 2.1, p. 184)][li1992]. -/
 theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n) :
     inner ℂ (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm)
         (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm) =
@@ -565,7 +566,10 @@ the product of the numbers `q - 1` of the places `X.chosenPlace`, the hook numbe
 `X.descentPair.columnCount`, its dimension, the value `L(k)` and `N(Q) ^ (card n - 1)`. Here
 `L = X.u1Char⁻¹.L X.places` is the `L`-function of the character `x ↦ μ(x / x̄)⁻¹` of `E`, without
 the factors at the places of `X` and their conjugates, and `N(Q)` is the product of the norms of the
-places `X.twistPlace`. -/
+places `X.twistPlace`.
+
+The proof uses [Li, *Non-vanishing theorems for the cohomology of certain arithmetic quotients*
+(§2, Theorem 2.1, p. 184)][li1992]. -/
 lemma LValueData.inner_trivialLift_self_eq_L [WeilData E]
     {k : ℕ} (h_rank : 2 * k = card n) (hk : 1 < k) :
     let C : ℂ := (stdSpace E n).quotMeasure.real ⊤ * (stdSpace E Unit).quotMeasure.real ⊤ /

@@ -92,10 +92,9 @@ lemma transpose_rowShear_mul_inclMatrix [DecidableEq r] (v : r → R) {l : n →
     (hl : ∀ a : n, a ∉ Set.range ι → l a = 0) :
     (rowShear ι v l)ᵀ * inclMatrix R ι = inclMatrix R ι * (1 + vecMulVec v (l ∘ ι))ᵀ := by
   have h_row : inclMatrix R ι *ᵥ (l ∘ ι) = l := by
-    ext a
-    obtain ⟨b, rfl⟩ | ha : a ∈ Set.range ι ∨ a ∉ Set.range ι := Classical.em _
-    · simp [inclMatrix_mulVec_apply_embedding]
-    · rw [inclMatrix_mulVec_apply_of_notMem_range ι _ ha, hl a ha]
+    have h_ext : replicateCol Unit l = inclMatrix R ι * replicateCol Unit (l ∘ ι) :=
+      (eq_inclMatrix_mul_iff ι).2 fun i hi _ ↦ hl i hi
+    exact congrArg (fun M ↦ M.col ()) h_ext.symm
   have h_col : (inclMatrix R ι *ᵥ v) ∘ ι = v := funext (inclMatrix_mulVec_apply_embedding ι v)
   simpa [rowShear, h_row, h_col] using
     rowShear_mul_inclMatrix ι (l ∘ ι) (inclMatrix R ι *ᵥ v)
@@ -405,13 +404,15 @@ lemma eventually_const {S : Set (FinPlace E)}
 variable [Fintype m] {S : Set (FinPlace E)}
   (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ]
 
-/-- Let `P` be a subspace of functions. If for each point `x` the indicator of the class of `x`
-modulo the idele `i!` at the places of `S` lies in `P` for large `i`, then `P` contains every
-Schwartz–Bruhat function `Ψ` of the components at `S`. -/
+/-- Let `P` be a subspace of functions. If for each point `x` in the support of `Ψ` the indicator
+of the class of `x` modulo `i!` at the places of `S` lies in `P` for large `i`, then `P`
+contains `Ψ`. -/
 lemma mem_of_eventually_coset (P : Submodule ℂ ((m → 𝔸f E) → ℂ))
-    (h_small : ∀ x : m → 𝔸f E, ∀ᶠ i : ℕ in atTop, cosetIndicator S (factorialIdele E i) x ∈ P) :
+    (h_small : ∀ x : m → 𝔸f E, Ψ x ≠ 0 → ∀ᶠ i : ℕ in atTop,
+      cosetIndicator S (factorialIdele E i) x ∈ P) :
     Ψ ∈ P :=
-  mem_of_factorial_cosets_on_support P hΨ.compact_support (eventually_const Ψ) fun x _ ↦ h_small x
+  mem_of_factorial_cosets_on_support P hΨ.compact_support (eventually_const Ψ) fun x hx ↦
+    (h_small x hx).frequently
 
 end IsSchwartzBruhat
 

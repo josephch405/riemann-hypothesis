@@ -77,7 +77,8 @@ noncomputable def ratPoint (l : InfinitePlace E → ℂ) (t : E) : (InfinitePlac
 
 /-- For `y` integral off `T`, the norm of the denominator ideal `{a ∈ 𝓞 E | a y ∈ 𝓞 E}` is at most
 the index `[O : O ∩ y⁻¹ O]`, where `O` is the ring of integers of the completions at `T`. -/
-lemma absNorm_denIdeal_le {y : E} (hy : y ∈ ratIntegralOff T) :
+lemma absNorm_denIdeal_le {E : Type} [Field E] [NumberField E] (T : Finset (FinPlace E))
+    {y : E} (hy : y ∈ ratIntegralOff T) :
     Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) ≤ denomIndex O (ratToPlaces T y) := by
   -- The denominator of `y` is the preimage of the local one under `𝓞 E → O`.
   let f : 𝓞 E →+ LocProd T := ((ratToPlaces T).comp (algebraMap (𝓞 E) E)).toAddMonoidHom
@@ -162,19 +163,17 @@ theorem sum_frequencies_le (B : ℝ) (k : ℕ) (X : Finset E) (c : InfinitePlace
           (Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) : ℝ)⁻¹ ^ 3) :=
       sum_le_sum fun y hy ↦ frequency_term_le T k hB h_lower h_upper (hX₀ y hy) (hXT y hy)
     _ ≤ (∏ v, |x v| ^ k * B ^ 6) * (64 * 38 * Real.exp 4) ^ numInfPlaces E := by
-      have h_norm (v : InfinitePlace E) (y : E) : ‖Φ v y‖ = v y := by
-        rw [← InfinitePlace.apply, mk_Φ]
-      simp_rw [h_norm]
+      simp_rw [PlaceEmbedding.norm_apply]
       grw [← mul_sum, sum_prod_inv_max_one_pow_six_mul_inv_absNorm_denIdeal_pow_three_le]
     _ ≤ ∏ v, |x v| ^ k * B ^ 6 * S.b ^ 3 := by
       grw [h_const, prod_mul_distrib (g := fun _ ↦ S.b ^ 3), prod_const, card_univ]
     _ = _ := prod_congr rfl fun v _ ↦ by ring
 
-/-- Scaling by `r > 0` at the infinite places and projecting to `T` maps the measure on the adeles
-that are integral off `T` to `volÔ E / ∏ v, r v ^ 2` times the product measure, where `volÔ E` is
-the volume of the integral finite adeles. -/
+/-- Scale by nonzero real factors `r v` at the infinite places and project to `T` at the finite
+places. This maps the measure on adeles integral off `T` to `volÔ E / ∏ v, r v ^ 2` times the
+product measure, where `volÔ E` is the volume of the integral finite adeles. -/
 lemma measurePreserving_scale_evalPlaces {r : InfinitePlace E → ℝ}
-    (hr : ∀ v : InfinitePlace E, 0 < r v) :
+    (hr : ∀ v : InfinitePlace E, r v ≠ 0) :
     MeasurePreserving (fun z : 𝔸 E ↦ (fun v : InfinitePlace E ↦ r v * z.1 v, evalPlaces T z.2))
       (volume.restrict (Set.univ ×ˢ (integralOff T : Set (𝔸f E))))
       (ENNReal.ofReal (volÔ E / ∏ v : InfinitePlace E, r v ^ 2) • volume) := by
@@ -182,7 +181,7 @@ lemma measurePreserving_scale_evalPlaces {r : InfinitePlace E → ℝ}
   let L : (InfinitePlace E → ℂ) →ₗ[ℝ] InfinitePlace E → ℂ :=
     .pi fun v ↦ (r v • (1 : ℂ →ₗ[ℝ] ℂ)).comp (.proj v)
   have h_det : LinearMap.det L = ∏ v, r v ^ 2 := by simp [L, LinearMap.det_pi]
-  have h_pos : 0 < ∏ v, r v ^ 2 := prod_pos fun v _ ↦ pow_pos (hr v) 2
+  have h_pos : 0 < ∏ v, r v ^ 2 := prod_pos fun v _ ↦ sq_pos_of_ne_zero (hr v)
   have h_inf : MeasurePreserving L volume (ENNReal.ofReal (∏ v, r v ^ 2)⁻¹ • volume) :=
     ⟨by fun_prop, by rw [map_linearMap_addHaar_eq_smul_addHaar _ (h_det.trans_ne h_pos.ne'), h_det,
       abs_of_pos (inv_pos.2 h_pos)]⟩
@@ -301,7 +300,7 @@ lemma extendToAdeles_sub_adeleOfLocal_add {a : 𝔸f E} (ha : a ∈ Ô E) (z : �
 lemma integrable_extendToAdeles (hr : ∀ v : InfinitePlace E, 0 < r v) (hF : Integrable F) :
     Integrable (extendToAdeles T r F) :=
   (integrable_indicator_iff (isOpen_univ.prod (isOpen_integralOff T)).measurableSet).2
-    ((measurePreserving_scale_evalPlaces T hr).integrable_comp_of_integrable
+    ((measurePreserving_scale_evalPlaces T (fun v ↦ (hr v).ne')).integrable_comp_of_integrable
       (hF.smul_measure ofReal_ne_top))
 
 /-- Let `F` be a real function on the product of the infinite places and the completions at `T`, let
@@ -336,7 +335,7 @@ lemma integral_stdAddChar_mul_extendToAdeles (hr : ∀ v : InfinitePlace E, 0 < 
   set c : ℝ := volÔ E / ∏ v, r v ^ 2
   have hU : MeasurableSet U := (isOpen_univ.prod (isOpen_integralOff T)).measurableSet
   have hm : MeasurePreserving m (volume.restrict U) (ENNReal.ofReal c • volume) :=
-    measurePreserving_scale_evalPlaces T hr
+    measurePreserving_scale_evalPlaces T (fun v ↦ (hr v).ne')
   have hψ_cont : Continuous ψ := (S.continuous_globalChar T).comp (continuous_const_mul ξ)
   have h_char {z : 𝔸 E} (hz : z.2 ∈ integralOff T) :
       New.stdAddChar E (toAdele (y / S.deltaE) * -z) = ψ (m z) := by
@@ -393,8 +392,9 @@ private lemma sum_le_mul_add_of_support {α : Type*} [Zero α]
 /-- Let `T` be a finite set of finite places of the CM field `E`, let `S : Filling E 𝔰` for a
 shape `𝔰`, and let `r v > 0` at every infinite place `v` of `E`. Let `ε` bound the sums of `β`
 over finite sets of nonzero `T`-integers `y` at the points
-`ratPoint T (fun v ↦ 2 * π * .I / Φ v S.deltaE / r v) y`. Let `F ≥ 0` be integrable with Fourier
-transform against `S.globalChar T` at each unit `ξ` of modulus at most `β ξ * M`, where `0 ≤ M`.
+`ratPoint T (fun v ↦ 2 * π * .I / Φ v S.deltaE / r v) y`. Let `F` be integrable with nonnegative
+integral. Suppose its Fourier transform against `S.globalChar T` at each unit `ξ` has modulus at
+most `β ξ * M`, where `0 ≤ M`.
 Then for every finite set `Y ⊆ E`, the sum over `y ∈ Y` of the norms of the adelic Fourier
 transform of `extendToAdeles T r F` at `y` is at most `volÔ E / (∏ v, r v ^ 2)` times
 `ε * M + ∫ F`, with `volÔ E` the volume of the integral finite adeles. -/
@@ -402,7 +402,8 @@ private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePl
     (hr : ∀ v : InfinitePlace E, 0 < r v) {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
     (hβ : ∀ X : Finset E, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, y ∈ ratIntegralOff T) →
       ∑ y ∈ X, β (ratPoint T (fun v : InfinitePlace E ↦ 2 * π * .I / Φ v S.deltaE / r v) y) ≤ ε)
-    {F : (InfinitePlace E → ℂ) × LocProd T → ℝ} (hF : Integrable F) (hF_nonneg : 0 ≤ F)
+    {F : (InfinitePlace E → ℂ) × LocProd T → ℝ} (hF : Integrable F)
+    (h_integral : 0 ≤ ∫ x, F x)
     (hM_nonneg : 0 ≤ M)
     (hF_hat : ∀ ξ : (InfinitePlace E → ℂ) × LocProd T, IsUnit ξ →
       ‖∫ x : (InfinitePlace E → ℂ) × LocProd T, S.globalChar T (ξ * x) * F x‖ ≤ β ξ * M)
@@ -429,7 +430,7 @@ private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePl
       norm_smul,
       Real.norm_of_nonneg (by positivity)]
   have h_zero : ‖FF 0‖ = ∫ x, F x := by
-    simp [FF, f, ratPoint, globalChar, wave, integral_complex_ofReal, integral_nonneg hF_nonneg]
+    simp [FF, f, ratPoint, globalChar, wave, integral_complex_ofReal, h_integral]
   have h_unit {y : E} (hy : y ≠ 0) : IsUnit (f y) := by
     simp [f, ratPoint, Prod.isUnit_iff, Pi.isUnit_iff, IsUnit.map, ne_of_gt, hr, hy]
   have h_bound (Y : Finset E) : ∑ y ∈ Y, ‖FG y‖ ≤ c * (ε * M + ∫ x, F x) := by
@@ -472,6 +473,7 @@ lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → �
     _ ≤ _ := IsDualFamily.sum_le_of_fourier (integrable_extendToAdeles T hr hF)
       (Set.indicator_nonneg fun z _ ↦ hF_nonneg _) (V.map ι) (forall_mem_map.2 fun t ht ↦
         lowerSemicontinuousAt_extendToAdeles T (hV t ht) (hF_lsc t ht))
-      (S.sum_norm_integral_stdAddChar_mul_extendToAdeles_le T hr hβ hF hF_nonneg hM_nonneg hF_hat)
+      (S.sum_norm_integral_stdAddChar_mul_extendToAdeles_le T hr hβ hF
+        (integral_nonneg hF_nonneg) hM_nonneg hF_hat)
 
 end New.Filling

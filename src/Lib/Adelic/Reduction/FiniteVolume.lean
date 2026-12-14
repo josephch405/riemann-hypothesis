@@ -426,10 +426,9 @@ open NumberField Matrix MeasureTheory New.Core Set ENNReal Finset Fintype Functi
 
 section
 
-variable {E n : Type*} [Field E] [CMType E] {s : n → ℤˣ}
-
 /-- If `θ - star θ` is invertible, then `S + θ • T` determines the hermitian matrices `S`, `T`. -/
-lemma Core.eq_of_add_smul_eq_of_hermitian {θ : E} (hθ : IsUnit (θ - star θ))
+lemma Core.eq_of_add_smul_eq_of_hermitian {E n : Type*} [CommRing E] [StarRing E]
+    {θ : E} (hθ : IsUnit (θ - star θ))
     {S T S' T' : Matrix n n E} (hS : Sᴴ = S) (hT : Tᴴ = T) (hS' : S'ᴴ = S') (hT' : T'ᴴ = T')
     (h_eq : S + θ • T = S' + θ • T') : (S, T) = (S', T') := by
   -- Subtract the conjugate transpose of the equation and cancel `θ - star θ`.
@@ -440,6 +439,7 @@ lemma Core.eq_of_add_smul_eq_of_hermitian {θ : E} (hθ : IsUnit (θ - star θ))
   obtain rfl : T = T' := hθ.smul_left_cancel.1 h_sub
   rw [add_right_cancel h_eq]
 
+variable {E n : Type*} [Field E] [CMType E] {s : n → ℤˣ}
 variable [Fintype n] [DecidableEq n] (V : Space E n s)
 
 omit [DecidableEq n] in
@@ -846,7 +846,10 @@ lemma Space.lintegral_encard_ne_top {t : Type*} [Fintype t] {Ω : Set (Matrix n 
 /-- The quotient `V.Γ \ G` of the adelic unitary group by its rational points has finite volume.
 
 This is the finite volume theorem for adelic quotients in the case of unitary groups over CM
-fields of hermitian forms with an adelic orthonormal frame, of any rank and signs. -/
+fields of hermitian forms with an adelic orthonormal frame, of any rank and signs.
+
+This is a special case of [Borel, *Some finiteness properties of adele groups over number fields*
+(Theorem 5.6 (i), p. 21)][borel1963]. -/
 instance Space.isFiniteMeasure_quotMeasure : IsFiniteMeasure V.quotMeasure := by
   -- The case `t = Empty`: there is exactly one matrix `ξ`, so the integrand is `1`.
   simpa [isFiniteMeasure_iff, lt_top_iff_ne_top, ENat.card, Cardinal.mk_eq_one] using

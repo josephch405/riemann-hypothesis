@@ -52,12 +52,9 @@ variable {P : Parameters} (D : Data P)
 noncomputable def chosenRatio : 𝔸f D.E := star (↑D.chosenIdele⁻¹ : 𝔸f D.E) * D.chosenIdele
 
 /-- The adele `D.chosenRatio = c / c̄` has norm one. -/
-lemma chosenRatio_mul_star : D.chosenRatio * star D.chosenRatio = 1 :=
-  calc D.chosenRatio * star D.chosenRatio
-    _ = D.chosenIdele * ↑D.chosenIdele⁻¹ * star (D.chosenIdele * ↑D.chosenIdele⁻¹ : 𝔸f D.E) := by
-      simp only [chosenRatio, star_mul', star_star]
-      ring
-    _ = 1 := by rw [Units.mul_inv, star_one, mul_one]
+lemma chosenRatio_mul_star : D.chosenRatio * star D.chosenRatio = 1 := by
+  rw [chosenRatio, mul_comm (star _), ← coe_divStar]
+  exact (divStar D.chosenIdele).property.2
 
 section AboveN
 
@@ -226,9 +223,7 @@ group of vectors `x` with `d x` integral away from `q`. -/
 lemma mulVec_mem_translations (hg : g ∈ localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal})
     (hx : x ∈ translations n q d) : (g : Matrix n n (𝔸f E)) *ᵥ x ∈ translations n q d := by
   let M : Matrix n n (𝔸f E) := g
-  have h_cols : M *ᵥ x = ∑ j : n, fun i : n ↦ M i j * x j :=
-    funext fun i ↦ by rw [Finset.sum_apply, mulVec, dotProduct]
-  rw [h_cols]
+  rw [Matrix.mulVec_eq_sum]
   refine sum_mem fun j _ i w hw ↦ ?_
   calc v ((d * (M i j * x j)) w)
     _ = v (M i j w) * v ((d * x j) w) := by rw [mul_left_comm, FiniteAdeleRing.mul_apply, map_mul]
@@ -361,18 +356,14 @@ lemma isAdmissibleCombination_pointDatumY (k : ℕ) (p : Prop) :
   let R : Type := (D.twistModulus ϑ 1).ResidueRing
   let M : Matrix (D.Y (k + 1)) (D.Y k) R := inclMatrix _ (D.inclY k)
   let Ψ : (D.Y (k + 1) × D.Y k → R) → ℂ := Pi.single M 1 ∘ vecToMatrix
-  have hΨ_zero (x : D.Y (k + 1) × D.Y k → R) (hx : x ≠ matrixToVec M) : Ψ x = 0 :=
-    Pi.single_eq_of_ne (fun h : vecToMatrix x = M ↦ hx (congrArg matrixToVec h)) 1
-  have hΨ_size (σ : ℂ ≃+* ℂ) : ∑ x, ‖σ (Ψ x)‖ ≤ 1 := by
-    rw [Fintype.sum_eq_single (matrixToVec M) fun x hx ↦ by simp [hΨ_zero x hx]]
-    simp [Ψ]
   have h_datum : (pointDatumY ϑ k : 𝒮 ((D.spaceY k).hom (D.spaceY (k + 1)))) =
       ((D.spaceY k).hom (D.spaceY (k + 1))).schrodingerOp (D.twistModulus ϑ 1).places
         ((D.twistModulus ϑ 1).liftFn Ψ)
         (vacElem _) := rfl
   rw [h_datum]
   exact isAdmissibleCombination_schrodingerOp _ _ (D.piM_mul_normQ_mem_ideal ϑ)
-    (fun x ↦ by simp [Ψ, Pi.single_apply, ite_mem]) (fun _ ↦ hΨ_size) (projOn_vacElem _)
+    (fun x ↦ by simp [Ψ, Pi.single_apply, ite_mem])
+    (fun _ σ ↦ (sum_norm_single_vecToMatrix M σ).le) (projOn_vacElem _)
 
 /-- Moving `pointDatumY ϑ k` by the Weil action of any `g` in `localLevel` away from `ϑ.normQ`
 produces an admissible combination of Heisenberg translates of the vacuum with the same denominator

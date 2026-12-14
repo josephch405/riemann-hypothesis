@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Tactic.Monotonicity.Lemmas
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Algebra.Group.Units
@@ -370,9 +371,8 @@ lemma HasCellRank.exists_isLatticeTranslate (h_rank : S.HasCellRank j γ) {p₀ 
   rw [← hξ, ← h_rational]
   ext (⟨i | i⟩ | i) b
   · simp [hx]
-  · simpa [frameGram, splitGram, middleGram, Matrix.mul_apply, S.N_prime.ne_zero] using
-      congrFun₂ h_eq 𝔰.top b
-  · simpa [frameGram, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ h_eq i.castSucc b
+  · simpa [frameProducts_top_apply, S.N_prime.ne_zero] using congrFun₂ h_eq 𝔰.top b
+  · simpa [frameProducts_castSucc_apply] using congrFun₂ h_eq i.castSucc b
 
 /-- Change in the middle part of the frame from `γ` to `p` after translating by the class
 representatives `(c, c')`. -/
@@ -511,7 +511,8 @@ lemma tsum_schurWeight_fiber_le {B : Set (S.G E)}
     obtain ⟨-, hp₁_eq⟩ := hl p₁ hp₁_mem
     have h_rows : (frameImage p.val.val).toRows₂ = (frameImage p₁.val.val).toRows₂ := by
       rw [hp_eq, hp₁_eq, hp_point, hp₁_point]
-    exact ⟨_, funext₂ fun v _ ↦ (frameVector_sub_eq_sum h_rows ..).symm⟩
+    exact ⟨_, funext₂ fun v b ↦
+      (frameVector_sub_eq_sum (fun j ↦ congr_fun₂ h_rows j b) ..).symm⟩
   have h_lie (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) :
       p.val ∈ S.termsOver c s c' :=
     termsOver.of_mem_doubleCoset (hB p.property.1) h_over
@@ -646,6 +647,31 @@ lemma norm_det_shiftScaling (v : NumberField.InfinitePlace E) :
   simp only [h_entry]
   simp [prod_pow_eq_pow_sum, -Nat.cast_mul]
 
+/-- For a filling datum `S` and `j ≠ 0` with `i = min 𝔰.ϱ j`, the last-column factor
+`2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ))` (with `θ = S.b ^ (6 * 𝔰.n + 2)`) is at most `(S.b ^ 13) ^ i`:
+`i ≥ 1`, and if `j > 𝔰.ϱ` then `i = 𝔰.ϱ` is large so `2 ^ (i + 1) ≤ b ^ (i - 17)` since
+`2 ^ 2 ≤ b`. -/
+private lemma two_pow_mul_pow_le_b_pow_thirteen (hj : j ≠ 0) :
+    (2 : ℝ) ^ (min 𝔰.ϱ j + 1) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) ≤
+      (S.b ^ 13) ^ min 𝔰.ϱ j := by
+  have h_four : (2 : ℝ) ^ 2 ≤ S.b := by linarith [S.thousand_le_b]
+  have h_exp : min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ)) ≤
+      13 * min 𝔰.ϱ j := by
+    obtain h_zero | h_one : j - 𝔰.ϱ = 0 ∨ j - 𝔰.ϱ = 1 := by lia
+    · grind
+    · grind [S.ten_pow_five_le_varrho]
+  have h_two : min 𝔰.ϱ j + 1 ≤ 2 * (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) := by
+    grind [S.ten_pow_five_le_varrho, val_ne_zero_iff.2 hj]
+  calc (2 : ℝ) ^ (min 𝔰.ϱ j + 1) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ))
+      ≤ ((2 : ℝ) ^ 2) ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) *
+          (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) := by
+        grw [pow_le_pow_right₀ one_le_two h_two, pow_mul 2]
+    _ ≤ S.b ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) := by
+        gcongr
+    _ = S.b ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ))) := by
+        rw [← pow_mul, ← pow_add]
+    _ ≤ (S.b ^ 13) ^ min 𝔰.ϱ j := by grw [← pow_mul, pow_le_pow_right₀ S.one_le_b h_exp]
+
 /-- Let `γ` have cell rank `j ≥ 1`, let `i = min ϱ j`, and let `δ` be the image of the leading minor
 of order `j` of `S.frameProducts γ` under the chosen embedding `Φ v` at the place `v`. The number
 `kernelBound j γ v`, which bounds the integral over `X₀ ^ i` of the kernel of Schur's test at `v`,
@@ -666,28 +692,11 @@ lemma kernelBound_le [S.IsAdmissible] (h_rank : S.HasCellRank j γ) (hj : j ≠ 
     simpa using h_rank.leadingMinor_ne_zero
   rw [kernelBound, h_rank.norm_det_subframeBlock, norm_det_shiftScaling]
   set δ : ℝ := ‖Φ v (leadingMinor (S.frameProducts γ) j)‖
-  set θ : ℝ := S.b ^ (6 * 𝔰.n + 2) with hθ
+  set θ : ℝ := S.b ^ (6 * 𝔰.n + 2)
   set w : ℝ := |S.realM v| ^ ∑ a : Fin j, (𝔰.ϱ - a)
   set i : ℕ := min 𝔰.ϱ j
   have hw : 1 ≤ w := one_le_pow₀ (one_le_abs_realM v)
   have h_extra : j - i = j - 𝔰.ϱ := by lia
-  -- The last column: `2 ^ (i + 1) θ ^ (2 (j - i)) ≤ b ^ (13 i)`, as `i ≥ 1`, and `i = ϱ` is
-  -- large if `j > i`: then `2 ^ (i + 1) ≤ b ^ (i - 17)`, as `2 ^ 2 ≤ b`.
-  have h_last : 2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ)) ≤ (S.b ^ 13) ^ i := by
-    have h_four : 2 ^ 2 ≤ S.b := by linarith [S.thousand_le_b]
-    have h_exp : i - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ)) ≤ 13 * i := by
-      obtain h_zero | h_one : j - 𝔰.ϱ = 0 ∨ j - 𝔰.ϱ = 1 := by lia
-      · grind
-      · grind [S.ten_pow_five_le_varrho]
-    have h_two : i + 1 ≤ 2 * (i - 17 * (j - 𝔰.ϱ)) := by
-      grind [S.ten_pow_five_le_varrho, val_ne_zero_iff.2 hj]
-    calc 2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ))
-        ≤ (2 ^ 2) ^ (i - 17 * (j - 𝔰.ϱ)) * θ ^ (2 * (j - 𝔰.ϱ)) := by
-          grw [pow_le_pow_right₀ one_le_two h_two, pow_mul 2]
-      _ ≤ S.b ^ (i - 17 * (j - 𝔰.ϱ)) * θ ^ (2 * (j - 𝔰.ϱ)) := by gcongr
-      _ = S.b ^ (i - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ))) := by
-          rw [hθ, ← pow_mul, ← pow_add]
-      _ ≤ (S.b ^ 13) ^ i := by grw [← pow_mul, pow_le_pow_right₀ S.one_le_b h_exp]
   -- The power `w` of `|realM v|` from the scales of the unit frame cancels in the `k`-th power and
   -- is dropped in the `i`-th power.
   have h_power : (S.N : ℝ) ^ j.val = S.N ^ (j - 𝔰.ϱ) * S.N ^ i := by
@@ -703,7 +712,9 @@ lemma kernelBound_le [S.IsAdmissible] (h_rank : S.HasCellRank j γ) (hj : j ≠ 
       simp only [div_pow, mul_pow]
       field_simp
     _ ≤ ((2 * S.frameBoxRadius ^ 2) ^ (i + 1) * S.N ^ j.val / (1 ^ 2 * δ)) ^ i *
-        ((S.b ^ 13) ^ i * S.N ^ (j - 𝔰.ϱ) / ((S.M ^ 2) ^ i * δ)) ^ 𝔰.k := by gcongr
+        ((S.b ^ 13) ^ i * S.N ^ (j - 𝔰.ϱ) / ((S.M ^ 2) ^ i * δ)) ^ 𝔰.k := by
+      gcongr
+      exact two_pow_mul_pow_le_b_pow_thirteen hj
     _ = _ := by ring
 
 lemma kernelBound_nonneg (hb : 0 ≤ S.b) (v : NumberField.InfinitePlace E) :
@@ -906,7 +917,7 @@ theorem sq_tsum_amplitudeMajorant_doubleCoset_le [S.IsAdmissible] [HasEnoughRoot
   have hN : 0 < S.N := S.N_prime.pos
   have hV : 0 < S.unipotentCovolume := S.unipotentCovolume_pos
   have hb : 0 < S.b := b_pos
-  set orbit : Set (S.G E) := doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c') with h_orbit
+  set orbit : Set (S.G E) := doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')
   have h_schur : (∑' δ : orbit, S.amplitudeMajorant .cut c c' δ) ^ 2 ≤
       (∑' δ : orbit, S.schurIntegral c c' δ (min 𝔰.ϱ j)) *
         ∑' δ : orbit, S.schurIntegral c' c δ.val⁻¹ (min 𝔰.ϱ j) := by
@@ -914,13 +925,12 @@ theorem sq_tsum_amplitudeMajorant_doubleCoset_le [S.IsAdmissible] [HasEnoughRoot
     let : MeasurableSpace (S.G E) := ⊤
     simp only [← lintegral_count]
     exact sq_lintegral_le .of_discrete .of_discrete fun δ ↦ amplitudeMajorant_sq_le _
-  -- Inversion maps the orbit of `γ` into that of `γ⁻¹`, which has the same cell rank and minor.
-  have h_inverse : ∑' δ : orbit, S.schurIntegral c' c δ.val⁻¹ (min 𝔰.ϱ j) ≤
+  -- Inversion maps the orbit of `γ` onto that of `γ⁻¹`, which has the same cell rank and minor.
+  have h_inverse : ∑' δ : orbit, S.schurIntegral c' c δ.val⁻¹ (min 𝔰.ϱ j) =
       ∑' δ : doubleCoset γ⁻¹ (S.classUnipotent₀ c') (S.classUnipotent₀ c),
         S.schurIntegral c' c δ (min 𝔰.ϱ j) := by
-    rw [← tsum_image (S.schurIntegral c' c · (min 𝔰.ϱ j)) inv_injective.injOn]
-    refine tsum_mono_subtype (S.schurIntegral c' c · (min 𝔰.ϱ j)) ?_
-    simp [h_orbit, doubleCoset, mul_assoc, -Set.mul_singleton, -Set.singleton_mul]
+    rw [← tsum_image (S.schurIntegral c' c · (min 𝔰.ϱ j)) inv_injective.injOn,
+      Set.image_inv_eq_inv, doubleCoset_inv]
   have h_translate_inv : S.translateByClassReps c' c γ⁻¹ = (S.translateByClassReps c c' γ)⁻¹ := by
     simp [translateByClassReps, mul_assoc]
   have h_ratio : S.N ^ numInfPlaces E / S.minorGauge j c c' γ =
@@ -931,7 +941,8 @@ theorem sq_tsum_amplitudeMajorant_doubleCoset_le [S.IsAdmissible] [HasEnoughRoot
   grw [h_schur, h_inverse, tsum_schurIntegral_le h_over h_rank hj,
     tsum_schurIntegral_le (termsOver.inv h_over) h_rank.inv hj, minorNorm_inv, h_translate_inv,
     ← ofReal_mul (by positivity), h_ratio, mul_pow _ _ 𝔰.k]
-  exact ofReal_le_ofReal (le_of_eq (by ring))
+  simp only [← mul_assoc S.unipotentCovolume, sq (_ * _)]
+  exact ofReal_le_ofReal (mul_mul_mul_comm ..).le
 
 /-- At cell rank `j ≥ 1`, the second moment `cellRankSecondMoment j` is at least `α ^ (8 - 32 i)`
 times `identitySecondMoment`. Here `identitySecondMoment` is the order of the reduced image of the

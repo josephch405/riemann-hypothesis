@@ -155,6 +155,50 @@ lemma match_mul_stdColDatum_translate (hΦΨ : AreMatched V.O e χ Φ Ψ) {p : M
   rw [hΨy, h_value]
   simp [h_norm, field]
 
+/-- The Haar integral `∫ k : intGL n V.O, ‖p ((d * k).val * y)‖` of a dilated matrix function. -/
+private noncomputable abbrev normHaarAvg [CompactSpace (intGL n V.O)] (d : GL n F)
+    (p : Matrix n b F → ℂ) (y : Matrix n b F) : ℝ :=
+  ∫ k : intGL n V.O, ‖p ((d * k : GL n F).val * y)‖ ∂.haar
+
+omit [Fintype a] [Fintype b] hχ in
+/-- `normHaarAvg d p` takes a single value on the support of a matched function `Ψ`: each point `y`
+there is `firstCols e l` for some `l` in `GL_n(O)`, and so is `x`, and right translation by an
+element of `GL_n(O)` does not change the Haar integral. -/
+private lemma normHaarAvg_eq_of_ne_zero [CompactSpace (intGL n V.O)]
+    (hΦΨ : AreMatched V.O e χ Φ Ψ) {p : Matrix n b F → ℂ} {x : Matrix n b F} {s : Matrix b n F}
+    {d : GL n F} (hx : IsIntMatrix O x) (hs : IsIntMatrix O s) (hsx : s * x = 1)
+    {y : Matrix n b F} (hy : Ψ y ≠ 0) :
+    normHaarAvg d p y = normHaarAvg d p x := by
+  obtain ⟨l, hl, rfl⟩ := hΦΨ.supp_right y hy
+  -- `x` is integral with an integral left inverse, so it is a column block of some `j` too.
+  obtain ⟨j, hj, rfl⟩ := (isValuationPair.exists_firstCols_iff e).2 ⟨hx, s, hs, hsx⟩
+  -- Substitute `k * (j / l)` for `k`: the Haar measure is right invariant.
+  let q : intGL n V.O := ⟨j / l, div_mem hj hl⟩
+  calc normHaarAvg d p (firstCols e l)
+      = ∫ k : intGL n V.O, ‖p ((d * ↑(k * q) : GL n F).val * firstCols e l)‖ ∂.haar :=
+        (integral_mul_right_eq_self _ _).symm
+    _ = normHaarAvg d p (firstCols e j) := by
+        simp [normHaarAvg, q, mul_firstCols, Matrix.mul_assoc]
+
+omit [Fintype a] hχ in
+/-- `normHaarAvg d p x` is positive: the integrand is continuous and nonnegative in `k`, and at
+`k = 1` it is `r x ≠ 0`, because `d * x = x` and `s * x = 1`. -/
+private lemma normHaarAvg_pos [CompactSpace (intGL n V.O)] {p : Matrix n b F → ℂ}
+    {x : Matrix n b F} {s : Matrix b n F} {c : ℕ} {d : GL n F} (hx : IsIntMatrix O x)
+    (hsx : s * x = 1) {r : Matrix n b F → ℕ}
+    (hp_eq : ∀ y : Matrix n b F, p y = r y • stdColDatum χ s y) (hr : r x ≠ 0)
+    (hd : d.val = (V.ϖ ^ c)⁻¹ • (1 - x * (s - V.ϖ ^ c • s)))
+    (h_translates : IsLocallyConstant fun (k : intGL n V.O) (y : Matrix n b F) ↦
+      p ((d * k : GL n F).val * y)) :
+    0 < normHaarAvg d p x := by
+  have h_one : p ((d * (1 : intGL n V.O) : GL n F).val * x) ≠ 0 := by
+    -- the value is `r x`, as `d * x = x` and `s * x = 1`
+    simp [hd, hp_eq, hsx, hx, hr, invOnUnits, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc,
+      stdColDatum]
+  have h_cont := (h_translates.comp fun f ↦ ‖f x‖).continuous
+  exact h_cont.integral_pos_of_hasCompactSupport_nonneg_ne_zero (.of_compactSpace _)
+    (fun _ ↦ norm_nonneg _) (norm_ne_zero_iff.2 h_one)
+
 /-- Let χ be tame and let P be a GL_n(F)-stable space of functions on n × b matrices.
 Suppose that P contains a locally constant, compactly supported function p = r · `stdColDatum χ s`.
 The standard datum of the integral matrix s is χ⁻¹(det s y) at integral y with det s y a unit of O,
@@ -184,26 +228,11 @@ lemma match_mem_of_stdColDatum
       (fun (k : intGL n V.O) y ↦ d.val * (k : GL n F).val * y)
       (fun k y ↦ (k : GL n F).inv * d.inv * y) (fun k y ↦ by simp [Matrix.mul_assoc])
       (hg := by simp only [Units.inv_eq_val_inv]; fun_prop)
-  -- The integral `I y` of `‖p (d * k * y)‖` over `k` is constant where `Ψ y ≠ 0`: these `y` are in
-  -- the orbit of `x`.
-  let I (y : Matrix n b F) : ℝ := ∫ k : intGL n V.O, ‖p ((d * k : GL n F).val * y)‖ ∂.haar
-  have h_orbit (y : Matrix n b F) (hy : Ψ y ≠ 0) : I y = I x := by
-    obtain ⟨l, hl, rfl⟩ := hΦΨ.supp_right y hy
-    -- `x` is integral with an integral left inverse, so it is a column block of some `j` too.
-    obtain ⟨j, hj, rfl⟩ := (isValuationPair.exists_firstCols_iff e).2 ⟨hx, s, hs, hsx⟩
-    -- Substitute `k * (j / l)` for `k`: the Haar measure is right invariant.
-    let q : intGL n V.O := ⟨j / l, div_mem hj hl⟩
-    calc I (firstCols e l)
-        = ∫ k : intGL n V.O, ‖p ((d * ↑(k * q) : GL n F).val * firstCols e l)‖ ∂.haar :=
-          (integral_mul_right_eq_self _ _).symm
-      _ = I (firstCols e j) := by simp [I, q, mul_firstCols, Matrix.mul_assoc]
-  have h_one : p ((d * (1 : intGL n V.O) : GL n F).val * x) ≠ 0 := by
-    -- the value is `r x`, as `d * x = x` and `s * x = 1`
-    simp [hd, hp_eq, hsx, hx, hr, invOnUnits, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc,
-      stdColDatum]
-  have h_pos : 0 < I x :=
-    (h_translates.comp fun f ↦ ‖f x‖).continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero
-      (.of_compactSpace _) (fun _ ↦ norm_nonneg _) (norm_ne_zero_iff.2 h_one)
+  -- The integral `normHaarAvg d p y` over `k` is constant where `Ψ y ≠ 0`: these `y` are in the
+  -- orbit of `x`. It is positive at `x`.
+  have h_orbit (y : Matrix n b F) (hy : Ψ y ≠ 0) : normHaarAvg d p y = normHaarAvg d p x :=
+    normHaarAvg_eq_of_ne_zero hΦΨ hx hs hsx hy
+  have h_pos : 0 < normHaarAvg d p x := normHaarAvg_pos hx hsx hp_eq hr hd h_translates
   -- The weighted translate is a nonnegative multiple of `Ψ`, point by point.
   have key_eq (k : intGL n V.O) (y : Matrix n b F) :
       Ψ ((↑k⁻¹ : GL n F).val * x) * p ((d * k : GL n F).val * y) =
@@ -211,9 +240,9 @@ lemma match_mem_of_stdColDatum
     match_mul_stdColDatum_translate hΦΨ hx hs hsx hp_eq hc hd k y
   have h_mem (k : intGL n V.O) : (fun y ↦ ‖p ((d * k : GL n F).val * y)‖ * Ψ y) ∈ P := by
     simpa only [← key_eq, Pi.smul_def, smul_eq_mul] using P.smul_mem _ (hP_stable (d * k) p hp)
-  -- The average over `k` equals `I x • Ψ` and lies in `P`.
+  -- The average over `k` equals `normHaarAvg d p x • Ψ` and lies in `P`.
   have h_eq : (fun y ↦ ∫ k : intGL n V.O, (‖p ((d * k : GL n F).val * y)‖ * Ψ y : ℂ) ∂.haar) =
-      I x • Ψ := by
+      normHaarAvg d p x • Ψ := by
     funext y
     rw [integral_mul_const, integral_complex_ofReal]
     obtain hy | hy := eq_or_ne (Ψ y) 0
@@ -559,25 +588,25 @@ lemma New.Exchange.IsEquivariantLift.apply_eq_zero_of_centreCoeff_eq_zero
 
 omit H in
 variable (𝔠) in
-/-- Let `S` be the set of finite places outside `𝔠.ramifiedPlaces` and its conjugate and let `e` be
-the idempotent adele `idemAdele S.conjClosure`, which is `1` on `S` and `0` elsewhere. If `P` is
-integral at the places of `S` and their conjugates and the hermitian `Q` is integral at
-`𝔠.ramifiedPlaces`, then `e • P + (1 - e) • Q` has integral finite part. -/
+/-- Let `e` be the idempotent adele `idemAdele S.conjClosure`, which is `1` on `S` and its
+conjugate and `0` elsewhere. Suppose `S` and its conjugate cover all finite places
+outside `𝔠.ramifiedPlaces` and its conjugate. If `P` is integral on `S` and its conjugate, and
+the hermitian `Q` is integral on `𝔠.ramifiedPlaces`, then `e • P + (1 - e) • Q` has integral
+finite part. -/
 lemma New.Exchange.SplitTameChar.isIntMatrix_glue_hermitian {ι : Type*}
-    {S : Set (FinPlace E)} (hS : S = (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ)
+    {S : Set (FinPlace E)} (hS : (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ ⊆ S.conjClosure)
     {P Q : Matrix ι ι (𝔸 E)} (hQ : Qᴴ = Q) (P_int : IsIntMatrix (closureIntegers S) P)
     (Q_int : IsIntMatrix O (Q.map (componentsAt 𝔠))) :
     let e : 𝔸 E := idemAdele S.conjClosure
     IsIntMatrix (Ô E) ((e • P + (1 - e) • Q).map Prod.snd) := by
-  subst hS
   intro e i j
   -- at a place conjugate to one of `𝔠.ramifiedPlaces`, the entry `Q i j` is the conjugate of
   -- `Q j i`
   have entry_int (v : FinPlace E)
-      (hv : v ∉ ((𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ).conjClosure) :
+      (hv : v ∉ S.conjClosure) :
       Valued.v ((Q i j).snd v) ≤ 1 := by
     obtain hv | hv : v ∈ 𝔠.ramifiedPlaces ∨ star v ∈ 𝔠.ramifiedPlaces :=
-      Set.notMem_compl_iff.1 fun h ↦ hv (Or.inl h)
+      Set.notMem_compl_iff.1 fun h ↦ hv (hS h)
     · exact Q_int i j ⟨v, hv⟩ trivial
     · rw [← hQ]
       exact (v_star_apply ..).trans_le (Q_int j i ⟨star v, hv⟩ trivial)
@@ -860,8 +889,10 @@ private lemma centreCoeff_eq_zero_of_unimodular_on_compl (D : X.Splitting W₁ b
   let Q : Matrix b b (𝔸 E) := e • siegelBracket T γ + (1 - e) • τ.val
   have Q_prim : IsPrimitiveMatrix (Ô E) (Q.map snd) := by
     have τ_inv_int := ((isPrimitiveMatrix_iff_mem_intGL (τ.map _)).1 hP).isIntMatrix_inv
-    refine ⟨𝔠.isIntMatrix_glue_hermitian (S := S) rfl hτ C_int hP.1, _,
-        𝔠.isIntMatrix_glue_hermitian (S := S) rfl ?_ C'_int τ_inv_int, ?_⟩
+    have h_cover : (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ ⊆ S.conjClosure :=
+      fun _ h ↦ Or.inl h
+    refine ⟨𝔠.isIntMatrix_glue_hermitian h_cover hτ C_int hP.1, _,
+        𝔠.isIntMatrix_glue_hermitian h_cover ?_ C'_int τ_inv_int, ?_⟩
     -- the inverse glues `C'` and `τ⁻¹`: show that `τ⁻¹` is hermitian and compute the product
     · simp [hτ, conjTranspose_nonsing_inv]
     · simp [Q, e, ← coe_snd, ← Matrix.map_mul, sub_mul, hC', mul_add, add_mul, smul_smul, mul_sub]

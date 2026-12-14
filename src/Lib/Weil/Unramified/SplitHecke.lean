@@ -31,7 +31,8 @@ at `w` and `w̄`.
   double coset. Hence `New.heckeSplit_dual` (`ϖ T_{w̄,i} = T_{w,n-i}` on such vectors) and
   `New.heckeSplit_adjoint` (`T_{w̄,j}` is adjoint to `T_{w,j}` on spherical vectors, for a
   `G_f`-invariant pairing).
-* `New.heckeSplit_comm`: the operators at two split places commute on vectors spherical at both.
+* `New.heckeSplit_comm`: the operators at two split places commute on vectors spherical at the
+  first.
 * `New.IsUnitary.le_span_joint_eigenvectors`: in a representation unitary for a form `B`
   (`B y y > 0` for `y ≠ 0`, `B (π g x) (π g y) = B x y`), a finite-dimensional stable space of
   spherical vectors is spanned by joint eigenvectors. `New.IsUnitary.le_span_hecke_eigenvectors` is
@@ -138,9 +139,7 @@ lemma heckeSplit_comm_of_trivialOn (j : ℕ) {g : Gf E n} (hg : g ∈ trivialOn 
   -- An element trivial at `w, w̄` commutes with every element supported there.
   refine map_heckeSplit hw j (π g) fun k hk ↦ ?_
   have h_comm : Commute k g := commute_supportedOn_trivialOn hk hg
-  calc π g (π k v) = π (g * k) v := by rw [map_mul, mul_apply_eq_comp]
-    _ = π (k * g) v := by rw [h_comm.eq]
-    _ = π k (π g v) := by rw [map_mul, mul_apply_eq_comp]
+  exact DFunLike.congr_fun (h_comm.symm.map π).eq v
 
 /-! ### The operators on spherical vectors -/
 
@@ -253,9 +252,8 @@ lemma heckeSplit_adjoint (j : ℕ) {Z : Type*} [AddCommMonoid Z] [Module A Z]
     ((isHeckeFunction_basicDoubleCoset j).heckeFun_adjoint B ((mem_sphericalAt_iff hw).mp hv)
       (fun g ↦ hB (ofSplitPlace hw g)) ((mem_sphericalAt_iff hw).mp hv')).right
   -- `σ` fixes the values `0` and `1` of the indicator function.
-  have h_sigma : (fun g : GL n (LocField w) ↦ σ ((basicDoubleCoset n w j).indicator 1 g⁻¹)) =
-      fun g ↦ (basicDoubleCoset n w j).indicator 1 g⁻¹ := funext fun g ↦ by simp [indicator]
-  rw [h_adj, h_sigma, heckeSplit_star hw j hv']
+  rw [heckeSplit_star hw j hv']
+  simpa only [map_indicator, Function.comp_def, Pi.one_apply, map_one, Pi.one_def] using h_adj
 
 /-- Let w be split, K a subgroup of K₀ and χ a character of K. If v is spherical at w and of
 level (K, χ), then T_{w,j} v is of level (K, χ). -/
@@ -271,11 +269,11 @@ lemma heckeSplit_mem_levelSpace (j : ℕ) (hv : v ∈ sphericalAt π w) {K : Sub
 
 end SplitPlace
 
-/-- Hecke operators at split places `w` and `u` commute on a vector `v` spherical at both:
-`T_{w,i} T_{u,j} v = T_{u,j} T_{w,i} v`. A case of the commutativity of the spherical Hecke
-algebra. -/
-lemma heckeSplit_comm (hw : w.IsSplit) (hu : u.IsSplit) (i j : ℕ) (hv : v ∈ sphericalAt π w)
-    (hv' : v ∈ sphericalAt π u) :
+/-- Hecke operators at split places `w` and `u` commute on a vector `v` spherical at `w`:
+`T_{w,i} T_{u,j} v = T_{u,j} T_{w,i} v`. When `u` is `w` or `w̄`, sphericity at `w` gives the
+commutativity of the spherical Hecke algebra at `w`; otherwise the operators act at disjoint
+pairs of places and commute on all vectors. -/
+lemma heckeSplit_comm (hw : w.IsSplit) (hu : u.IsSplit) (i j : ℕ) (hv : v ∈ sphericalAt π w) :
     heckeSplit π hw i (heckeSplit π hu j v) = heckeSplit π hu j (heckeSplit π hw i v) := by
   have h_sph : v ∈ levelSpace (π.comp (ofSplitPlace hw)) (localIntGL n w) :=
     (mem_sphericalAt_iff hw).mp hv
@@ -341,7 +339,7 @@ lemma IsUnitary.le_span_joint_eigenvectors [Module ℂ W] {π : Representation �
   let T' (w : S) (i : ℕ) : Module.End ℂ W := heckeSplit π (h_split w w.property).star i
   have h_stable' (w : S) (i : ℕ) : ∀ x ∈ U, T' w i x ∈ U := h_stable _ (h_star w w.property) i
   have h_comm' (w u : S) (i j : ℕ) : ∀ x ∈ U, T' w i (T' u j x) = T' u j (T' w i x) := fun x hx ↦
-    heckeSplit_comm _ _ i j (hU _ (h_star w w.property) hx) (hU _ (h_star u u.property) hx)
+    heckeSplit_comm _ _ i j (hU _ (h_star w w.property) hx)
   rw [← U.comap_subtype_eq_top]
   by_contra h_ne
   obtain ⟨c, h_not_le, -⟩ := exists_eigenvector_of_commute (fun a : S × ℕ ↦ T' a.1 a.2)
@@ -361,7 +359,7 @@ lemma IsUnitary.le_span_joint_eigenvectors [Module ℂ W] {π : Representation �
     fun y z ↦ heckeSplit_adjoint hw i B (hU w hwS y.property) (hU w hwS z.property) hB.map_map_eq
   -- the two operators commute
   have h_comm : ∀ y : U, T_U (T'_U y) = T'_U (T_U y) := fun y ↦
-    Subtype.ext <| heckeSplit_comm hw _ i i (hU w hwS y.property) (hU _ (h_star w hwS) y.property)
+    Subtype.ext <| heckeSplit_comm hw _ i i (hU w hwS y.property)
   simpa [T_U, hwS, Subtype.ext_iff] using eigenvector_of_pow_adjoint h_def h_adj h_comm k x hk
 
 /-- For a complex representation `π` of `Gf E n` that is unitary for the form `B`, let `p` be a set

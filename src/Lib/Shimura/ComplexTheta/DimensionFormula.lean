@@ -80,25 +80,21 @@ include hB
 
 /-! ### Convergence of theta series -/
 
-/-- Normal convergence of theta series, for Appell–Humbert data (B, χ) (instance `hB`). Let `T c`,
-for `c` in a finite-dimensional complex space `P`, be real-linear maps of `V`, analytic in `c`
-near `b`, with `Re (B x (T b x)) > 0` for `x ≠ 0`. The series over `l ∈ L` with terms
-`term q l = exp (exponent q l) / χ l`, where
-`exponent q l = ξ (u + T c l) - B l z - B l (T c l) / 2` at `q = (c, ξ, u, z)`, converges at
-`c = b` for every `p = (ξ, u, z)`, and its sum is analytic in `q` at `(b, p)`. -/
-lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinComplexSpace P]
-    {T : P → V →L[ℝ] V} (hT : ∀ᶠ c : P in nhds b, ∀ x : V, AnalyticAt ℂ (fun c' : P ↦ T c' x) c)
+/-- Near `(b, p)` the terms of the theta series are bounded by a summable Gaussian on the lattice,
+`exp (s⁻¹ ^ 2) * exp (-s * ‖l‖ ^ 2)` for some `s > 0`. The exponent is quadratic in `l`, with
+quadratic part `-B l (T c l) / 2`. Made homogeneous and restricted to the unit sphere of `ℝ × V`,
+the bound becomes a strict inequality; at `c = b`, with the linear terms scaled away, it follows
+from the positivity of `Re (B x (T b x))`. The sphere is compact, so the inequality persists for
+parameters near `(b, p)`; this needs only the continuity of `T` at `b`. -/
+private lemma IsAppellHumbert.exists_summable_bound_thetaTerm {P : Type*} {b : P}
+    [FinComplexSpace P] {T : P → V →L[ℝ] V} (T_cont : ContinuousAt T b)
     (hpos : ∀ x ≠ (0 : V), 0 < (B x (T b x)).re) (p : StrongDual ℂ V × V × V) :
     let exponent : P × StrongDual ℂ V × V × V → V → ℂ :=
       fun (c, ξ, u, z) (l : V) ↦ ξ (u + T c l) - B l z - B l (T c l) / 2
-    let term (q : P × StrongDual ℂ V × V × V) (l : L) : ℂ := (exponent q l).exp / χ l
-    Summable (term (b, p)) ∧ AnalyticAt ℂ (fun q : P × StrongDual ℂ V × V × V ↦ tsum (term q))
-      (b, p) := by
-  -- Near `(b, p)` the terms are bounded by a constant times a summable Gaussian
-  -- on the lattice. Then differentiate under the sum.
-  intro exponent term
-  have T_cont : ContinuousAt T b :=
-    continuousAt_clm_apply.2 fun x ↦ (hT.self_of_nhds x).continuousAt
+    ∃ g : L → ℝ, Summable g ∧
+      ∀ᶠ q : P × StrongDual ℂ V × V × V in nhds (b, p), ∀ l : L,
+        ‖(exponent q l).exp / χ l‖ ≤ g l := by
+  intro exponent
   -- A homogenised bound on the unit sphere of `ℝ × V`, with a small extra parameter `ε`: here
   -- `r = (ε, c, ξ, u, z)`, so `r.2.1 = c` and `r.2.2 = (ξ, u, z)`, and `y = (s, x)`. At `ε = 0` it
   -- says `-Re (B x (T b x)) / 2 < s ^ 2`, true as `(s, x) ≠ 0`; it persists nearby.
@@ -126,19 +122,40 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
       (ZLattice.summable_exp_neg_mul_norm_add_sq L h_scale_pos 0).mul_left (Real.exp (scale⁻¹ ^ 2))
   -- At the point of the sphere in the direction `(scale⁻¹, l)` all terms are homogeneous of degree
   -- two, and the bound reads `Re (exponent q l) + scale * ‖l‖ ^ 2 < scale⁻¹ ^ 2`.
-  have bound : ∀ᶠ q in nhds (b, p), ∀ l, ‖term q l‖ ≤ g l := by
-    filter_upwards [near] with q hq l
-    have h_unit : NormedSpace.normalize (scale⁻¹, (l : V)) ∈ Metric.sphere (0 : ℝ × V) 1 := by
-      simp [h_scale_pos.ne']
-    -- Multiply the bound at this unit vector by the square of the norm of `(scale⁻¹, l)`.
-    have h_re : (exponent q l).re + scale * ‖(l : V)‖ ^ 2 ≤ scale⁻¹ ^ 2 := by
-      simpa [exponent, -Prod.norm_mk, h_scale_pos.ne', NormedSpace.normalize, norm_smul, fieldLe]
-        using (hq _ h_unit).le
-    calc ‖term q l‖
-      _ = Real.exp (exponent q l).re := by simp [term, norm_exp, hB.norm_eq_one _ l.prop]
-      _ ≤ Real.exp (scale⁻¹ ^ 2 - scale * ‖(l : V)‖ ^ 2) :=
-        Real.exp_le_exp.mpr (le_sub_iff_add_le.mpr h_re)
-      _ = g l := by simp [g, sub_eq_add_neg, Real.exp_add, neg_mul]
+  refine ⟨g, g_summable, ?_⟩
+  filter_upwards [near] with q hq l
+  have h_unit : NormedSpace.normalize (scale⁻¹, (l : V)) ∈ Metric.sphere (0 : ℝ × V) 1 := by
+    simp [h_scale_pos.ne']
+  -- Multiply the bound at this unit vector by the square of the norm of `(scale⁻¹, l)`.
+  have h_re : (exponent q l).re + scale * ‖(l : V)‖ ^ 2 ≤ scale⁻¹ ^ 2 := by
+    simpa [exponent, -Prod.norm_mk, h_scale_pos.ne', NormedSpace.normalize, norm_smul, fieldLe]
+      using (hq _ h_unit).le
+  calc ‖(exponent q l).exp / χ l‖
+    _ = Real.exp (exponent q l).re := by simp [norm_exp, hB.norm_eq_one _ l.prop]
+    _ ≤ Real.exp (scale⁻¹ ^ 2 - scale * ‖(l : V)‖ ^ 2) :=
+      Real.exp_le_exp.mpr (le_sub_iff_add_le.mpr h_re)
+    _ = g l := by simp [g, sub_eq_add_neg, Real.exp_add, neg_mul]
+
+/-- Normal convergence of theta series, for Appell–Humbert data (B, χ) (instance `hB`). Let `T c`,
+for `c` in a finite-dimensional complex space `P`, be real-linear maps of `V`, analytic in `c`
+near `b`, with `Re (B x (T b x)) > 0` for `x ≠ 0`. The series over `l ∈ L` with terms
+`term q l = exp (exponent q l) / χ l`, where
+`exponent q l = ξ (u + T c l) - B l z - B l (T c l) / 2` at `q = (c, ξ, u, z)`, converges at
+`c = b` for every `p = (ξ, u, z)`, and its sum is analytic in `q` at `(b, p)`. -/
+lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinComplexSpace P]
+    {T : P → V →L[ℝ] V} (hT : ∀ᶠ c : P in nhds b, ∀ x : V, AnalyticAt ℂ (fun c' : P ↦ T c' x) c)
+    (hpos : ∀ x ≠ (0 : V), 0 < (B x (T b x)).re) (p : StrongDual ℂ V × V × V) :
+    let exponent : P × StrongDual ℂ V × V × V → V → ℂ :=
+      fun (c, ξ, u, z) (l : V) ↦ ξ (u + T c l) - B l z - B l (T c l) / 2
+    let term (q : P × StrongDual ℂ V × V × V) (l : L) : ℂ := (exponent q l).exp / χ l
+    Summable (term (b, p)) ∧ AnalyticAt ℂ (fun q : P × StrongDual ℂ V × V × V ↦ tsum (term q))
+      (b, p) := by
+  -- Near `(b, p)` the terms are bounded by a constant times a summable Gaussian
+  -- on the lattice. Then differentiate under the sum.
+  intro exponent term
+  have T_cont : ContinuousAt T b :=
+    continuousAt_clm_apply.2 fun x ↦ (hT.self_of_nhds x).continuousAt
+  obtain ⟨g, g_summable, bound⟩ := hB.exists_summable_bound_thetaTerm T_cont hpos p
   refine ⟨g_summable.of_norm_bounded bound.self_of_nhds, ?_⟩
   -- The sum is an integral against counting measure.
   borelize V
@@ -156,7 +173,10 @@ Appell–Humbert data (instance `hB`) with `Re B(x, x) > 0` for `x ≠ 0`. The P
 `K(x, y) = ∑_{l ∈ L} exp(B(x, y − x + l) − B(l, y) − B(l, l)/2)/χ(l)` has these properties: (a) it
 converges for all `x, y`; (b) it is jointly continuous in `(x, y)`; (c) for each `x` it is a theta
 function of type (B, χ) in `y`; (d) the diagonal `x ↦ K(x, x)` has mean `(χ 0)⁻¹` over `V ⧸ L`; and
-(e) it does not vanish at some point `(w, w)`. -/
+(e) it does not vanish at some point `(w, w)`.
+
+The proof follows [Bump and Pekker, *On the dimension of the space of theta functions*
+(Theorem 5.2 and its proof, p. 3480)][bump-pekker2002]. -/
 lemma IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
     (h_pos : ∀ x ≠ (0 : V), 0 < (B x x).re) :
     -- (a)
@@ -316,7 +336,11 @@ lemma IsAppellHumbert.span_range_thetaShiftEnd_eq_top :
 /-- For Appell–Humbert data with positive Riemann form, the square of the dimension of the space of
 theta functions is the index of `L` in its dual lattice.
 
-Known result: Frobenius' dimension formula. -/
+Known result: Frobenius' dimension formula.
+
+References: [Frobenius, *Ueber die Grundlagen der Theorie der Jacobischen Functionen*
+(Satz X, p. 41)][frobenius1884]; [Bump and Pekker, *On the dimension of the space of theta
+functions* (Theorem 1.1 (Frobenius), p. 3474)][bump-pekker2002]. -/
 lemma IsAppellHumbert.finrank_thetaSpace_sq :
     finrank ℂ (B.thetaSpace χ) ^ 2 = L.toAddSubgroup.relIndex B.dualLattice.toAddSubgroup := by
   have := hB.finite_thetaSpace
