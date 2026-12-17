@@ -839,12 +839,12 @@ lemma glMultiplier_mul_of_map_evalAt_eq_one
   · have h_comp : (b * b').map (evalAt w) = b.map (evalAt w) := by rw [map_mul, hb', mul_one]
     simp [h_local h_comp, v_det_saturatingElem_eq_one hb']
 
-omit [WeilData E] in
-/-- For a bijection `e : n ≃ ι ⊕ κ` and `x`, `y` in `GL_ι(Ô)`, `GL_κ(Ô)`, the block diagonal
-matrix of `x` and `y`, relabelled along `e`, lies in `GL_n(Ô)`. -/
-lemma reindexGL_blockGL_mem_intGL [DecidableEq κ] {n : Type*} [Fintype n] [DecidableEq n]
-    (e : n ≃ ι ⊕ κ) {x : GL ι (𝔸f E)} {y : GL κ (𝔸f E)} (hx : x ∈ intGL ι (Ô E))
-    (hy : y ∈ intGL κ (Ô E)) : reindexGL e.symm (blockGL (x, y)) ∈ intGL n (Ô E) := by
+/-- A block diagonal matrix with both blocks invertible over `O` remains invertible over `O`
+after relabelling its rows and columns. -/
+lemma reindexGL_blockGL_mem_intGL {R : Type*} [CommRing R] {O : Subring R}
+    {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    {n : Type*} [Fintype n] [DecidableEq n] (e : n ≃ ι ⊕ κ) {x : GL ι R} {y : GL κ R}
+    (hx : x ∈ intGL ι O) (hy : y ∈ intGL κ O) : reindexGL e.symm (blockGL (x, y)) ∈ intGL n O := by
   simp only [mem_intGL, ← map_inv] at hx hy ⊢
   -- Without `-coe_units_inv` the entries of `x⁻¹` become those of a matrix inverse.
   simp [hx, hy, e.forall_congr_left, -coe_units_inv]
@@ -985,6 +985,13 @@ in GL_ι(𝔸_f)). Let Δ_f(g) = χ_f(det u), where u is the chosen matrix with 
 index of Ô^ι ∩ g⁻¹Ô^ι in Ô^ι. -/
 lemma norm_finMultiplier_sq (g : Gf E ι) : ‖finMultiplier g‖ ^ 2 = (keptBy g).index :=
   norm_glMultiplier_sq g.val
+
+/-- For `g` in the finite adelic unitary group `Gf E ι`, dividing `finMultiplier g` by
+`‖finMultiplier g‖ ^ 2` gives `(finMultiplier g⁻¹)⁻¹`, since `finMultiplier g⁻¹` is the complex
+conjugate of `finMultiplier g`. -/
+lemma finMultiplier_div_norm_sq (g : Gf E ι) :
+    finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2 = (finMultiplier g⁻¹)⁻¹ := by
+  rw [finMultiplier_inv, ← Complex.mul_conj', div_mul_cancel_left₀ (finMultiplier_ne_zero g)]
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] in
 /-- For `g` in the finite adelic unitary group `Gf E ι`, the finite idele `det g` has idele norm

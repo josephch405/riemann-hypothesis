@@ -49,12 +49,6 @@ lemma diagramWeight_eq_add_succ {N i : ℕ} (τ : Φ) (hi : i + 1 < N) :
       κ τ (i + 1) + diagramWeight (fun _ : Φ ↦ N) κ (τ, i + 1) := by
   rw [GL.diagramWeight_eq_succ_add, ite_eq_left hi, add_comm]
 
-/-- With the constant bound `N`, `diagramWeight` vanishes at `(τ, i)` whenever `N ≤ i + 1`. Only
-columns of height `h < N` count, and no such `h` has `i < h`. -/
-lemma diagramWeight_eq_zero_of_le_succ {N i : ℕ} (τ : Φ) (hi : N ≤ i + 1) :
-    diagramWeight (fun _ : Φ ↦ N) κ (τ, i) = 0 := by
-  simp [diagramWeight_apply, show Ioo i N = ∅ by grind]
-
 /-- Let `l'` list twice the Harish-Chandra parameter of the weight `(κ, e)` of `GL n'` and `l` that
 of the weight `(κ₀, e₀)` of `GL n`, where `#n' = #n + 1`. If `l` and `l'` interlace, then the
 highest weights interlace: entry `q` of the highest weight of `(κ₀, e₀)` lies between the entries
@@ -172,8 +166,8 @@ lemma norm_dotProduct_mulVec_le_of_isDualPairing [DecidableEq n] {l : InfinitePl
     (v' : WeylIndex n κ' → ℂ) (v : WeylIndex n κ → ℂ) :
     ‖v' ⬝ᵥ A.map (↑) *ᵥ v‖ ≤ √(weylNormSq v' * weylNormSq v) := by
   obtain ⟨x, hx_norm, hx_pairing⟩ := hA.exists_eq_gramForm v
-  rw [hx_pairing, gramForm_apply, ← hx_norm, weylNormSq, weylNormSq]
-  exact le_sqrt_of_sq_le (posDef_cauchy_schwarz weylGramOver_posDef x v')
+  rw [hx_pairing, ← hx_norm]
+  exact le_sqrt_of_sq_le (norm_star_dotProduct_weylGramOver_mulVec_sq_le x v')
 
 /-- The properties of a branching pairing over the CM field `E`. Here `(κ, e)` is a weight of
 `GL n'` (column multiplicities and exponents of the determinant at the infinite places of `E`) with

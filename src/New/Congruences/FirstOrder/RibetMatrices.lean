@@ -73,6 +73,7 @@ lemma polyAction_single {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matr
     polyAction J ρ (MonoidAlgebra.single g c) =
       c • (Algebra.ofId O (MvPolynomial J O)).mapMatrix (ρ g) := by
   simp [polyAction]
+  rfl
 
 /-- The action of a polynomial in an element `g` of `G` is that polynomial in the matrix `ρ g`. -/
 lemma polyAction_aeval {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matrix n n O) (g : G)
@@ -206,7 +207,9 @@ variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynom
 
 /-- What every `u x` kills lies in the tie ideal. -/
 lemma ker_le_tieIdeal :
-    (⨅ x : Y, RingHom.ker (polyAction J (u x))) ≤ tieIdeal u p τ φ ε ρ₀ :=
+    (⨅ x : Y, RingHom.ker
+      (polyAction J (u x) : (MvPolynomial J O)[G] →+* Matrix σ σ (MvPolynomial J O))) ≤
+        tieIdeal u p τ φ ε ρ₀ :=
   TauCeti.iInf_ker_le_tieIdeal
 
 /-- The tie `τ k - 1 - X j * (ε j)(φ k) * (φ k - 1)` of index `k = (j, b)` lies in the tie
@@ -303,8 +306,11 @@ private lemma mem_tiedRows_of_polyAction_eq {r : ι → (MvPolynomial J O)[G]}
     {a : (MvPolynomial J O)[G]} (ha : a ∈ tieIdeal u p τ φ ε ρ₀)
     (h : ∀ x : Y, polyAction J (u x) (rowValue J gen r) = polyAction J (u x) a) :
     r ∈ tiedRows u gen p τ φ ε ρ₀ := by
-  have h_diff : rowValue J gen r - a ∈ ⨅ x : Y, RingHom.ker (polyAction J (u x)) := by
-    simpa only [Submodule.mem_iInf, RingHom.mem_ker, map_sub, sub_eq_zero] using h
+  have h_diff : rowValue J gen r - a ∈
+      ⨅ x : Y, RingHom.ker
+        (polyAction J (u x) : (MvPolynomial J O)[G] →+* Matrix σ σ (MvPolynomial J O)) := by
+    simpa only [Submodule.mem_iInf, RingHom.mem_ker, AlgHom.coe_toRingHom, map_sub, sub_eq_zero]
+      using h
   apply (mem_tiedRows u).2
   simpa only [sub_add_cancel] using add_mem (ker_le_tieIdeal u h_diff) ha
 

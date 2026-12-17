@@ -558,6 +558,10 @@ lemma submatrix_inl_map_J :
       stdForm E (1 : X → ℤˣ) := by
   simp [← ext_iff, Y.gram_eq, gradedGram, Matrix.one_apply]
 
+/-- An element of `Y.besselGroup` agrees with the identity at every entry `(i, k)` with `i` or
+`k` on the string and the weight of `i` at most that of `k`. The basis vector `inl x` of `X` has
+weight `0`, so its image under `g`, the column `inl x`, has no component along a string vector
+`inr a` of weight `≤ 0`. -/
 private lemma ratCoordMatrix_inr_inl_eq_zero {g : G E ε} (hg : g ∈ Y.besselGroup)
     (a : Fin s) (x : X) (ha : Y.gradeOf (Y.indexEquiv (Sum.inr a)) ≤ 0) :
     V.ratCoordMatrix g (Y.indexEquiv (Sum.inr a)) (Y.indexEquiv (Sum.inl x)) = 0 := by
@@ -786,13 +790,18 @@ lemma ratCoordMatrixFin_inclXFin (h : Gf E X) :
   ext (by simp [reindex_equiv Y.indexEquiv, apply_ite, inclXFin, ratCoordMatrixFin_snd,
     ratCoordMatrix_inclX, Matrix.one_apply])
 
-/-- The homomorphism `Y.inclX` sends `(1, h)` to `(1, Y.inclXFin h)`. -/
-lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) := by
+/-- The inclusion `Y.inclX` of `U(X)` commutes with taking the finite component. It sends
+the finite part `(1, a_fin)` of `a` to the finite part of `Y.inclX a`. -/
+lemma inclX_mk_one_snd (a : G E (1 : X → ℤˣ)) : Y.inclX (1, a.2) = (1, (Y.inclX a).2) := by
   -- Compare the matrices in rational coordinates, block by block along `Y.indexEquiv`.
   refine V.isEmbedding_ratCoordMatrix.injective (ext ?_)
-  simp [reindex_equiv Y.indexEquiv, ratCoordMatrix_inclX, inclXFin, ratCoordMatrix_inr,
+  simp [reindex_equiv Y.indexEquiv, ratCoordMatrix_inclX, ratCoordMatrix_inr,
     Matrix.one_apply, ratCoordMatrixFin_snd]
   aesop
+
+/-- The homomorphism `Y.inclX` sends `(1, h)` to `(1, Y.inclXFin h)`. -/
+lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) :=
+  Y.inclX_mk_one_snd (1, h)
 
 omit [Fintype X] in
 /-- The finite component of an element of the Bessel group lies in `Y.besselFin`. -/

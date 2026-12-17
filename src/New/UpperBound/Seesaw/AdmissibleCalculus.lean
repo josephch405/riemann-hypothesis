@@ -23,6 +23,7 @@ unimodular lattice basis lemmas.
 
 ## Main definitions and results
 
+* `New.levelAway`: the points of the finite adelic unitary group that are integral away from `q`.
 * `New.Seesaw.IsAdmissibleCombination`: finite combinations `∑ r(x) v(x)` whose coefficients
   satisfy `New.Seesaw.IsAdmissibleCoeffs`.
 * `New.Seesaw.IsAdmissibleCombination.bind`: substitution; denominators and sizes multiply. The
@@ -52,6 +53,11 @@ noncomputable section
 
 namespace New
 
+/-- The points of the finite adelic unitary group that are integral away from `q`: at every place
+not dividing `q`. -/
+abbrev levelAway (E : Type) [Field E] [CMType E] (n : Type) [Fintype n] [DecidableEq n] (q : ℕ) :
+    Subgroup (Gf E n) := localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal}
+
 variable {E : Type} [Field E] [CMType E] {q l c d k : ℕ} {n : Type} [Fintype n] [DecidableEq n]
   [Fact l.Prime]
 
@@ -70,10 +76,10 @@ lemma Seesaw.div_mem_integralAway (h_dvd : c ∣ d * q ^ k) : (d / c : ℂ) ∈ 
     IsUltrametricDist.norm_natCast_le_one _ _) (norm_nonneg _)
 
 omit [Fact l.Prime] in
-/-- If `l` is coprime to `q`, a finite adelic unitary point that is integral at all places not
-dividing `q` is integral at the places above `l`. -/
-lemma Seesaw.localLevel_le_integralAbove_of_coprime (hl : l.Coprime q) :
-    localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal} ≤ integralAbove n l :=
+/-- If `l` is coprime to `q`, a finite adelic unitary point that is integral away from `q` is
+integral at the places above `l`. -/
+lemma Seesaw.levelAway_le_integralAbove_of_coprime (hl : l.Coprime q) :
+    levelAway E n q ≤ integralAbove n l :=
   -- A place above `l` is not above `q`.
   fun _ hg w hw ↦ hg w (w.isPrime.notMem_of_isCoprime_of_mem hl.cast hw)
 
@@ -130,7 +136,7 @@ section AdmissibleComb
 
 open Finsupp Function
 
-variable {α α' Z Z' : Type*} [AddCommGroup Z] [Module ℂ Z] [AddCommGroup Z'] [Module ℂ Z']
+variable {α α' Z Z' : Type*} [AddCommMonoid Z] [Module ℂ Z] [AddCommMonoid Z'] [Module ℂ Z']
   (v : α → Z)
 
 /-- The statement that `z = ∑ r x • v x` for some finitely supported `r` with support in `A`,
@@ -287,7 +293,7 @@ one of the `v' y`, `y ∈ A'`, with denominator `d'` and size `B'`. For a biline
 `b z z'` is an admissible combination of the `b (v x) (v' y)`, `(x, y) ∈ A × A'`, with denominator
 `d d'` and size `B |B'|`. -/
 lemma map_bilinear {v' : α' → Z'} {d' : ℕ} {B' : ℝ} {z' : Z'}
-    (hz : IsAdmissibleCombination v A n d p B z) {W : Type*} [AddCommGroup W] [Module ℂ W]
+    (hz : IsAdmissibleCombination v A n d p B z) {W : Type*} [AddCommMonoid W] [Module ℂ W]
     (b : Z →ₗ[ℂ] Z' →ₗ[ℂ] W) (hz' : IsAdmissibleCombination v' A' n d' p B' z') :
     IsAdmissibleCombination (fun x : α × α' ↦ b (v x.1) (v' x.2)) (A ×ˢ A') n (d * d') p (B * |B'|)
       (b z z') := by
@@ -481,6 +487,12 @@ lemma sum_norm_single_vecToMatrix {m n R : Type} [Fintype m] [Fintype n] [Fintyp
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 
+/-- If `𝔪 ∣ (x)`, the residue ring order is the norm of `𝔪.ideal`, which divides that of `(x)`. -/
+lemma _root_.New.Modulus.natCard_residueRing_dvd (𝔪 : Modulus E) {x : 𝓞 E} (hx : x ∈ 𝔪.ideal) :
+    Nat.card 𝔪.ResidueRing ∣ absNorm (span {x}) := by
+  rw [ResidueRing, ← absNorm_eq_natCard]
+  exact map_dvd absNorm (dvd_span_singleton.2 hx)
+
 /-- Let `𝔪` be a modulus of `E` (a nonzero ideal of `𝓞 E` prime to its conjugate) that divides
 `g q`, for `g` in `𝓞 E` and a natural number `q`. Then the number of vectors over `𝓞 E / 𝔪` divides
 a power of `q` times `N(g) ^ card n`, where `N(g)` is the absolute norm of the ideal `(g)`. -/
@@ -489,10 +501,8 @@ lemma card_residueRing_pi_dvd {g : 𝓞 E} {q : ℕ} (𝔪 : Modulus E) (hg : g 
       absNorm (span {g}) ^ card n * q ^ (Module.finrank ℤ (𝓞 E) * card n) := by
   have h_norm : absNorm (span {g * q}) = absNorm (span {g}) * q ^ Module.finrank ℤ (𝓞 E) := by
     rw [← span_singleton_mul_span_singleton, map_mul, absNorm_span_natCast]
-  have h_card : card 𝔪.ResidueRing = absNorm 𝔪.ideal := by
-    simp only [absNorm_apply, Submodule.cardQuot_apply, Nat.card_eq_fintype_card]
-  rw [card_fun, h_card, pow_mul, ← mul_pow, ← h_norm]
-  exact pow_dvd_pow_of_dvd (map_dvd absNorm (dvd_span_singleton.2 hg)) (card n)
+  rw [card_fun, card_eq_nat_card (α := 𝔪.ResidueRing), pow_mul, ← mul_pow, ← h_norm]
+  exact pow_dvd_pow_of_dvd (𝔪.natCard_residueRing_dvd hg) (card n)
 
 omit [Fintype n] [DecidableEq n] in
 /-- Let `𝔪` be a modulus of the CM field `E`, with `𝔪.places` the primes dividing it,

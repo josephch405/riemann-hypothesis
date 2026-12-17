@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Group.Ideal
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.TotallySplit
 public import Lib.General.Geometry.GeometricPoints
@@ -167,8 +168,7 @@ lemma imageMod_homogeneousSubmodule_eq [Finite J] (o : MonomialOrder J) {W : Set
   have h_diag (m : V) : φ (G m m) ≠ 0 := by simpa [G, coeff_map] using hg_coeff m
   have h_det : IsUnit (φ G.det) := by
     let synOrder : LinearOrder (J →₀ ℕ) := o.toSyn.linearOrder
-    rw [φ.map_det, det_of_isLowerTriangular (φ.mapMatrix G) h_tri]
-    exact (Finset.prod_ne_zero_iff.mpr fun m _ ↦ h_diag m).isUnit
+    exact (φ.map_det G).symm ▸ (Matrix.IsLowerTriangular.det_ne_zero_iff h_tri |>.2 h_diag).isUnit
   -- `φ` is a local homomorphism, so `G.det` itself is a unit.
   have hG_det : IsUnit G.det := .of_map φ G.det h_det
   have hG : IsUnit (ρ.mapMatrix G) := (G.isUnit_iff_isUnit_det.mpr hG_det).map ρ.mapMatrix
@@ -347,7 +347,7 @@ lemma IsCutOut.ncard_diff_leadingExponents_le [Finite J]
   -- As `m` is not among the `e b`, the coefficient of `m` in the reduction of `g` is the minor of
   -- the `e b` at the points `a`, which is nonzero.
   have h_coeff : (g.map φ).coeff m = (of fun s b ↦ eval (φ ∘ P (a s)) (monomial (e b) 1)).det := by
-    simp [g, cofactorForm, μ, Fin.sum_univ_succ, SetCoe.ext_iff, hm, coeff_map, RingHom.map_det,
+    simp [g, cofactorForm, μ, Fin.sum_univ_succ, SetCoe.ext_iff, fun b ↦ (hm b).symm, coeff_map, RingHom.map_det,
       Matrix.map, map_eval]
   have hg_ne : (g.map φ).coeff m ≠ 0 := h_coeff.trans_ne ha
   -- So the reduction has a leading exponent; it is leading, yet occurs in `g`, so is standard.
@@ -795,12 +795,10 @@ lemma flat_stalkMap_of_flat_snd {A S : Scheme} {z : A ⟶ S} {p : S}
   have h_flat_comp : Flat (fst z s ≫ z) := by
     rw [condition]
     infer_instance
-  -- `a` comes from a point `y` of the base change, and `fst z s` is bijective on stalks.
+  -- Lift `a` to the base change and descend flatness along its first projection.
   obtain ⟨y, rfl⟩ : a ∈ Set.range (fst z s) :=
     (Pullback.range_fst z s).ge ((range_fromSpecStalk (x := p)).ge ha)
-  have h_stalk : ((fst z s ≫ z).stalkMap y).hom.Flat := stalkMap _ y
-  rw [Hom.stalkMap_comp] at h_stalk
-  exact (comp_iff_of_bijective_left (stalkMap_bijective_of_flat (fst z s) y)).1 h_stalk
+  exact (fst z s).flat_stalkMap_of_comp z y (stalkMap _ y) (stalkMap _ y)
 
 /-- Complex points `ξ w` of `S` and nonzero vectors `θ w` give points of `ℙ^J × S`. Their reduced
 closure `A` is projective over `S`, with dense points `x w` over `ξ w` with coordinates `θ w`. -/

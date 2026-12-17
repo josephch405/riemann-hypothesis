@@ -9,7 +9,7 @@ import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
@@ -140,13 +140,26 @@ lemma rankInner_mulMoebius_left (m : ℕ) (F H : Hall k) :
 
 /-! ### The cuspidal function attached to `η` -/
 
-private lemma hallEquiv_greenCuspidal :
+/-- The Hall equivalence sends Green's cuspidal function to its Tau Ceti counterpart.
+In both algebras one weights the eigenvalue sum of `η` by the Möbius function and then takes the
+induction product with the constant function `1`. The equivalence preserves each factor. -/
+lemma hallEquiv_greenCuspidal :
     hallEquiv (greenCuspidal k η) = TauCeti.HallAlgebra.greenCuspidal K η := by
   have hβ : hallEquiv (brauerLift k η) = TauCeti.HallAlgebra.eigenvalueSum K η :=
     TauCeti.HallAlgebra.ext_ofEnd fun _ _ ↦ by simp
   rw [greenCuspidal, hallEquiv_mul, hallEquiv_constOne]
   exact (TauCeti.HallAlgebra.greenCuspidal_eq_mul_constOne K η fun _ ↦ by
     simp [mulMoebius, ← hβ, ← hallEquiv_moebius]).symm
+
+/-- The Hall equivalence matches similarity classes of the same dimension and identifies the two
+cuspidal functions. Restricting to rank `n` therefore commutes with the equivalence, so rank-wise
+identities for Tau Ceti's cuspidal function apply to ours. -/
+lemma hallEquiv_rankPart_greenCuspidal (n : ℕ) :
+    hallEquiv ((greenCuspidal k η).rankPart n) =
+      TauCeti.HallAlgebra.rankPart n (TauCeti.HallAlgebra.greenCuspidal K η) := by
+  funext c
+  obtain ⟨c, rfl⟩ := simClassEquiv.surjective c
+  simp [TauCeti.HallAlgebra.rankPart_apply, ← hallEquiv_greenCuspidal]
 
 /-- The induction product of `New.Hall.greenCuspidal k η` with the constant function
 `New.Hall.constOne` is minus the eigenvalue sum `New.Hall.brauerLift k η`.
@@ -238,9 +251,7 @@ over 0 ≤ i < n, as an identity in any commutative ring. -/
 lemma card_GL_eq_prod {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] :
     Nat.card (GL n k) =
       ∏ i ∈ range (Fintype.card n), (Nat.card k ^ i * (Nat.card k ^ (i + 1) - 1) : R) := by
-  have h_card : Nat.card (GL n k) = Nat.card (GL (Fin (card n)) k) :=
-    Nat.card_congr (Units.mapEquiv (reindexRingEquiv k (equivFin n)).toMulEquiv).toEquiv
-  rw [h_card, TauCeti.natCard_GL_fin k]
+  rw [TauCeti.natCard_GL k]
   push_cast [Nat.cast_sub (Nat.one_le_pow _ _ (Nat.card_pos (α := k)))]
   rw [prod_mul_distrib, prod_pow_eq_pow_sum, sum_range_id, Nat.choose_two_right]
 

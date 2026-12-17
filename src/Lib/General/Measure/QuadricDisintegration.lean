@@ -348,6 +348,12 @@ lemma map_mul_volume : volume.map (u.val * ·) = (P.modulus u)⁻¹ • volume :
       ((P.modulus u)⁻¹ • volume) := ⟨by fun_prop, by simpa using P.map_smul_volume_pi (Fin 1) u⟩
   exact ((h_eval.smul_measure _).comp (h_scale.comp (h_eval.symm _))).map_eq
 
+/-- Change variables by multiplying by a unit `u`. -/
+lemma lintegral_mul_left (u : Aˣ) (f : A → ℝ≥0∞) :
+    ∫⁻ x, f x = P.modulus u * ∫⁻ x, f (u.val * x) := by
+  rw [lintegral_eq_mul_lintegral_map (P.map_mul_volume u) (by simp) (by simp)]
+  exact congrArg _ (lintegral_map_equiv f (Homeomorph.smul u).toMeasurableEquiv)
+
 /-- Change variables by scaling every coordinate by the same unit. -/
 lemma lintegral_scale_pi (ι : Type) [Fintype ι] (u : Aˣ) (f : (ι → A) → ℝ≥0∞) :
     ∫⁻ x, f x = P.modulus u ^ Fintype.card ι * ∫⁻ x, f (u.val • x) := by
@@ -529,7 +535,7 @@ lemma IsDisintegration.map [DecidableEq ι] {l : skewAdjoint A → Measure (ι �
   have h_emb : Topology.IsClosedEmbedding (M *ᵥ ·) :=
     LeftInverse.isClosedEmbedding (f := (L *ᵥ ·)) (fun x ↦ by simp [hL]) (by fun_prop) (by fun_prop)
   have h_form (x : ι → A) : star (M *ᵥ x) ⬝ᵥ J *ᵥ M *ᵥ x = star x ⬝ᵥ T *ᵥ x := by
-    simp [star_mulVec_dotProduct, ← Matrix.mul_assoc, hJ]
+    simp [Matrix.star_mulVec_dotProduct, ← Matrix.mul_assoc, hJ]
   refine ⟨fun {f} hf hf_supp ↦ ?_, fun f hf ↦ ?_⟩ <;>
     simp only [h_emb.measurableEmbedding.lintegral_map, h_form]
   · exact hl.continuous_and_lt_top (by fun_prop) (hf_supp.comp_isClosedEmbedding h_emb)
@@ -611,8 +617,7 @@ lemma lintegral_form_eq_lintegral_flatChart (hT : Tᴴ = T)
   have h_jac : P.modulus starInv * P.modulus (t * star t).val ^ (2⁻¹ : ℝ) = 1 := by
     simp [starInv, ← sq, ← rpow_natCast_mul, ENNReal.inv_mul_cancel]
   calc ∫⁻ y, G y = P.modulus starInv * ∫⁻ y, G (starInv * (y - shift)) := by
-        rw [lintegral_eq_mul_lintegral_map (map_mul_volume starInv) (by simp) (by simp),
-          lintegral_map (by fun_prop) (by fun_prop), ← lintegral_sub_right_eq_self _ shift]
+        rw [P.lintegral_mul_left starInv, ← lintegral_sub_right_eq_self _ shift]
     _ = P.modulus starInv * ∫⁻ a, ∫⁻ b, G (s b a) ∂skewMeasure ∂skewMeasure := by
       rw [← measurePreserving_split.lintegral_comp (by fun_prop),
         lintegral_prod_symm _ (by fun_prop)]

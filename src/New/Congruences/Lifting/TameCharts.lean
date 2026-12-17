@@ -357,17 +357,17 @@ private lemma exists_withOrders_wittMap_eq_of_sum_smul {O : d.Coeffs} {Q : ℤ_[
     (h_sum : ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • (toGp (d.tameGen ^ j) • m) = d.z * b) :
     ∃ y ∈ S.extensionLattice.withOrders i (stdOrders 0),
       S.projTrivial.wittMap y = b • S.constantAt i c := by
-  obtain ⟨hx_loc, hx_exp⟩ := hx_std
-  have hx : x ∈ S.extensionLattice.kisinModule :=
-    ⟨frobKisinAinf_zero.le (mem_withOrders_stdOrders_iff.1 hx_exp).1, hx_loc.2⟩
+  have hx : x ∈ S.extensionLattice.kisinModule := by
+    simpa only [frobKisinAinf_zero] using
+      (mem_valueFieldPoints_and_letterPart_of_mem_stdOrdersPart hx_std).1
   -- `z • y` is the image of `x` under `Q(s)`.
   obtain ⟨y, hy, hzy⟩ := exists_z_smul_eq_sum_tameGen hQ_kills hx
   -- `s ^ j` fixes the constant `c`, so it acts on the projection through `m`.
   have h_act (j : ℕ) :
       S.trivialLattice.letterProj i (S.projTrivial.wittMap (FrobGroup.inr (d.tameGen ^ j) • x)) =
         (toGp (d.tameGen ^ j) • m) • S.constantAt i c := by
-    have h_fix : FrobGroup.inr (d.tameGen ^ j) • S.constantAt i c = S.constantAt i c := by
-      simp [constantAt, smul_letterProj (m := inr _) (d.fixesLambda_tameGen_pow j _), -map_pow]
+    have h_fix : FrobGroup.inr (d.tameGen ^ j) • S.constantAt i c = S.constantAt i c :=
+      smul_constantAt (m := inr _) (d.fixesLambda_tameGen_pow j _) c
     have h_letter : S.trivialLattice.letterProj i (S.constantAt i c) = S.constantAt i c :=
       mem_letterPart_iff_letterProj.1 letterProj_mem_letterPart
     simp [hx_proj, frobGroup_smul_smul, h_fix, h_letter, -map_pow]
@@ -455,8 +455,8 @@ private lemma killsCokernel_of_p_pow_mul_z_pow_mem_liftIdeal {O : d.Coeffs} {S :
   induction k generalizing t with
   | zero =>
     -- As `t ≤ κ`, `p ^ κ` lies in the ideal, and Nakayama's lemma removes the modulus.
-    refine killsCokernel_of_p_pow_mem_liftIdeal (Ideal.mem_of_dvd _ ?_ h_ideal)
-    simpa using pow_dvd_pow (p : Ainf) (le_of_add_le_right ht)
+    refine killsCokernel_of_p_pow_mem_liftIdeal (by
+      simpa using p_pow_mul_z_pow_mem_liftIdeal_mono (le_of_add_le_right ht) le_rfl h_ideal)
   | succ k ih =>
     rw [Nat.count_succ] at ht
     split_ifs at ht with h_bad
@@ -469,7 +469,7 @@ private lemma killsCokernel_of_p_pow_mul_z_pow_mem_liftIdeal {O : d.Coeffs} {S :
           S.liftIdeal (p ^ (κ + 1)) 0 i :=
         p_pow_mul_z_pow_pred_mem_liftIdeal k.succ_pos h_ideal
       have h_lower : p ^ (t + m) * d.z.val ^ k ∈ S.liftIdeal (p ^ (κ + 1)) 0 i :=
-        Ideal.mem_of_dvd _ (mul_dvd_mul_right (pow_dvd_pow _ (by omega)) _) h_down
+        p_pow_mul_z_pow_mem_liftIdeal_mono (by omega) le_rfl h_down
       exact ih hk.le (t := t + m) (by lia) h_lower
     · -- Free step: `Q(tameMultiplier ^ (k + 1))` is a unit.
       have h_unit : IsUnit (algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q)) :=

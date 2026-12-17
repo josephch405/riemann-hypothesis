@@ -104,7 +104,7 @@ lemma form_vectorOfLastEntry (hN : π * star ↑π = N) :
   constructor
   · calc star e ⬝ᵥ J *ᵥ e
       _ = star v ⬝ᵥ (𝔰.middleGram N).splitGram *ᵥ v := by
-        rw [h_pair, ← star_mulVec_dotProduct, h_coord]
+        rw [h_pair, ← Matrix.star_mulVec_dotProduct, h_coord]
       _ = star x ⬝ᵥ x - star s * (N * s) := by
         simp [v, splitGram, middleGram, mulVec, dotProduct, Matrix.one_apply, sub_eq_add_neg]
       _ = star x ⬝ᵥ x - (π * star π)⁻¹.val * t * star t := by
@@ -426,7 +426,7 @@ private lemma IntegralPlace.orbitPoint_topFloorEichler {u : 𝔰.BesselIndex →
     simp [conjTranspose_hyperbolicGram]
   refine orbitPoint_topEichler hu_dual hu_last ?_
     (by simpa [P.topFloorChart_apply_z hB_last])
-  rw [topFloorChart, star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, B.gram_floorBasis,
+  rw [topFloorChart, Matrix.star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, B.gram_floorBasis,
     form_flatChart hJ ht]
   simp
 
@@ -831,11 +831,10 @@ private lemma heisenbergElem_mem_unitaryLevel (hg : g.val ∈ integers ∧ star 
   have h_eichler : eichlerMap T.splitGram e (-(g • w)) (g * s) - 1 =
       g • (vecMulVec (w - s • e) (star e ᵥ* T.splitGram) -
         vecMulVec e (star w ᵥ* T.splitGram)) := by
-    ext i j
     simp only [eichlerMap, Units.smul_def, star_neg, star_smul, hg_star, neg_vecMul, smul_vecMul,
-      Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply, Pi.add_apply,
-      Pi.sub_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-    ring
+      vecMulVec_neg, vecMulVec_smul, mul_smul, add_vecMulVec, neg_vecMulVec, smul_vecMulVec,
+      sub_vecMulVec, smul_sub]
+    abel
   refine h.isUnimodular_splitGram.mem_unitaryLevel hg_mem ?_
   simp only [TraceOne.heisenbergElem, ← hw]
   change IsIntMatrix integers (g⁻¹ • (eichlerMap T.splitGram e (-(g • w)) _ - 1))

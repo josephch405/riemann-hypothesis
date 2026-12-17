@@ -8,6 +8,7 @@ import TauCeti.NumberTheory.NumberField.Quadratic.MaximalRealSubfield
 public import New.Reduction.Data.AdmissibleData
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import New.Reduction.Data.Magnitudes
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # Tight frames in `𝔞₀`
@@ -386,21 +387,17 @@ private lemma sum_phi_mul_conj_phi_eq_ite {ℓ r M z e : ℕ} (hℓ : ℓ.Prime)
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
   have hN_pos : 0 < N := NeZero.pos N
-  have hζ : IsPrimitiveRoot (P.zetaInt s) N := isPrimitiveRoot_zetaInt
   have h_phi_t (ρ : P.Φ s) : Φ ρ (t : P.E s) = 1 - quadGen P.d + (n : ℂ) * (z : ℂ) := by
     simp [ht, phi_betaKInE]
   have hN_comm : N = r * ℓ := hr.trans (mul_comm _ _)
-  have h_prim_a : IsPrimitiveRoot a ℓ := ha ▸ hζ.pow hN_pos hN_comm
-  have h_sum_a : ∑ i : Fin ℓ, (a : P.E s) ^ i.val = 0 := by
-    have h0 : ∑ i ∈ range ℓ, a ^ i = 0 := h_prim_a.geom_sum_eq_zero hℓ.one_lt
-    rw [← Fin.sum_univ_eq_sum_range] at h0
-    exact_mod_cast h0
+  have h_prim_a : IsPrimitiveRoot (a : P.E s) ℓ := by
+    rw [ha]
+    exact isPrimitiveRoot_zeta.pow hN_pos hN_comm
+  have h_sum (f : P.E s →+* ℂ) : ∑ i : Fin ℓ, f a ^ i.val = 0 := by
+    rw [Fin.sum_univ_eq_sum_range]
+    exact (h_prim_a.map_of_injective f.injective).geom_sum_eq_zero hℓ.one_lt
   let α : ℂ := Φ σ (a : P.E s)
   let β' : ℂ := conj (Φ τ (a : P.E s))
-  have h_sum_ασ : ∑ i : Fin ℓ, α ^ i.val = 0 := by
-    simpa [α, map_sum, map_pow] using congrArg (Φ σ) h_sum_a
-  have h_sum_ατ : ∑ i : Fin ℓ, β' ^ i.val = 0 := by
-    simpa [β', map_sum, map_pow] using congrArg (conj ∘ Φ τ) h_sum_a
   let γ : ℂ := Φ σ (P.zetaInt s : P.E s) * conj (Φ τ (P.zetaInt s : P.E s))
   have h_prod_sum :
       (∑ j : Fin r, γ ^ j.val) * (∑ i : Fin ℓ, (γ ^ r) ^ i.val) =
@@ -413,6 +410,8 @@ private lemma sum_phi_mul_conj_phi_eq_ite {ℓ r M z e : ℕ} (hℓ : ℓ.Prime)
         ((0 : ℂ) ^ k.val * α ^ i.val + W * (α ^ i.val - α ^ k.val)) *
           ((0 : ℂ) ^ k.val * β' ^ i.val + conj W * (β' ^ i.val - β' ^ k.val)) =
         (1 + W + conj W + 2 * (ℓ : ℂ) * (W * conj W)) * ∑ i : Fin ℓ, (γ ^ r) ^ i.val := by
+    have h_sum_ασ : ∑ i : Fin ℓ, α ^ i.val = 0 := h_sum (Φ σ)
+    have h_sum_ατ : ∑ i : Fin ℓ, β' ^ i.val = 0 := h_sum ((starRingEnd ℂ).comp (Φ τ))
     simpa [h_αβ] using sum_inner_frame hℓ.pos h_sum_ασ h_sum_ατ
   have h_factor_val :
       (1 + W + conj W + 2 * (ℓ : ℂ) * (W * conj W)) * (N : ℂ) =
@@ -466,10 +465,10 @@ private lemma coprime_sum_add_mul {N n : ℕ} (hN_ne : N ≠ 0)
   have hp_M : p ∣ M ⟨p, hp_mem⟩ := (ZMod.natCast_eq_zero_iff _ p).1 (h_eval.symm.trans h_zero)
   exact (hM_primes ⟨p, hp_mem⟩ p hp_mem).1 hp_M rfl
 
-/-- Let `n = (d + 1) / 4`. If `M ≤ N`, `ℓ ≤ N`, `z < N` and `N e ≤ n z² + z + 1`, then
+/-- Let `n = (d + 1) / 4`. If `M ≤ N`, `ℓ ≤ N²`, `z < N` and `N e ≤ n z² + z + 1`, then
 `N + M (1 + 2 n (z + ℓ M e)) ≤ d ^ 6 N ^ 5`. -/
 private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
-    (hℓ_le : ℓ ≤ N) (hz_lt : z < N) (he_le : N * e ≤ (P.d + 1) / 4 * z ^ 2 + z + 1) :
+    (hℓ_le : ℓ ≤ N ^ 2) (hz_lt : z < N) (he_le : N * e ≤ (P.d + 1) / 4 * z ^ 2 + z + 1) :
     N + M * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ * (M * e))) ≤ P.d ^ 6 * N ^ 5 := by
   have hN_pos : 0 < N := (Nat.zero_le z).trans_lt hz_lt
   set n : ℕ := (P.d + 1) / 4
@@ -487,14 +486,10 @@ private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
     _ = _ := by ring
   have h_inner2 : z + ℓ * (M * e) ≤ (P.d + 3) * N ^ 4 := by
     calc z + ℓ * (M * e)
-        ≤ N + N * ((P.d + 2) * N ^ 2) :=
+        ≤ N + N ^ 2 * ((P.d + 2) * N ^ 2) :=
           Nat.add_le_add hz_le (Nat.mul_le_mul hℓ_le h_inner1)
-      _ ≤ N ^ 4 + (P.d + 2) * N ^ 4 := by
-          have hN4 : N ≤ N ^ 4 := Nat.le_self_pow (by norm_num) N
-          have hN34 : N ^ 3 ≤ N ^ 4 := Nat.pow_le_pow_right hN_pos (by norm_num)
-          have h_mul : N * ((P.d + 2) * N ^ 2) = (P.d + 2) * N ^ 3 := by ring
-          rw [h_mul]
-          exact Nat.add_le_add hN4 (Nat.mul_le_mul_left _ hN34)
+      _ ≤ N ^ 4 + N ^ 2 * ((P.d + 2) * N ^ 2) :=
+          Nat.add_le_add_right (Nat.le_self_pow (by norm_num) N) _
       _ = (P.d + 3) * N ^ 4 := by ring
   have h_inner3 : 1 + 2 * n * (z + ℓ * (M * e)) ≤ (2 * P.d * (P.d + 3) + 1) * N ^ 4 := by
     calc 1 + 2 * n * (z + ℓ * (M * e))
@@ -531,9 +526,11 @@ private lemma sum_add_mul_le_pow_six {N : ℕ} {M : N.primeFactors → ℕ}
     rw [Fintype.card_coe]
     exact (Finset.card_le_card fun _ hp ↦ Nat.mem_divisors.2 (Nat.mem_primeFactors.1 hp).2).trans
       (Nat.card_divisors_le_self N)
+  have hℓ_le (ℓ : N.primeFactors) : ℓ.val ≤ N ^ 2 :=
+    (Nat.le_of_mem_primeFactors ℓ.property).trans (Nat.le_self_pow (by decide) N)
   have h_term_le (ℓ : N.primeFactors) :
       N + M ℓ * (1 + 2 * n * (z + ℓ.val * (M ℓ * e))) ≤ P.d ^ 6 * N ^ 5 :=
-    add_mul_le_pow_six_mul_pow_five (hM_le ℓ) (Nat.le_of_mem_primeFactors ℓ.property)
+    add_mul_le_pow_six_mul_pow_five (hM_le ℓ) (hℓ_le ℓ)
       hz_lt he_le
   calc c ≤ ∑ _ℓ : N.primeFactors, P.d ^ 6 * N ^ 5 := Finset.sum_le_sum fun ℓ _ ↦ h_term_le ℓ
     _ = Fintype.card N.primeFactors * (P.d ^ 6 * N ^ 5) := by simp

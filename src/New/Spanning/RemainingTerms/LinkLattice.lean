@@ -182,16 +182,13 @@ lemma IsOrthogonalLift.col_mem_colLattice_isotropicFramePair (hu : IsOrthogonalL
     S.classCoord c * finAdeleMatrix u.toCols₁ * a.val with hι
   have h_rows (b : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : ι (inr b) x = 0 := by
     simp [hι, hu.classCoord_toCols₁, fromRows_mul]
-  let y : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ → 𝔸f E := Sum.elim (fun b ↦ ι (inl b) x) 0
-  have hy_int : y ∈ intVectors (Ô E) (Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) := by
-    rintro (b | b)
-    · exact h_int (inl b) x
-    · exact zero_mem (Ô E)
-  have hy_eq : isotropicFramePair k *ᵥ y = ι.col x := by
-    ext (b | b)
-    · simp [y, mulVec, dotProduct, Matrix.one_apply]
-    · simp [y, mulVec, dotProduct, h_rows]
-  exact ⟨y, hy_int, hy_eq⟩
+  have h_le : colLattice (Ô E) (isotropicFramePair k).toCols₁ ≤
+      colLattice (Ô E) (isotropicFramePair k) :=
+    colLattice_le fun b ↦ col_mem_colLattice (inl b)
+  apply h_le
+  refine ⟨ι.toRows₁.col x, fun b ↦ h_int (inl b) x, ?_⟩
+  change (isotropicFramePair k).toCols₁ *ᵥ ι.toRows₁.col x = ι.col x
+  ext (b | b) <;> simp [mulVec, dotProduct, Matrix.one_apply, h_rows]
 
 /-- Let `u` be an orthogonal lift of `v`, and let `B` be a basis with coordinates `q` of the
 quotient `(Λ ∩ I^⊥)/(Λ ∩ I)`, with Gram matrix `J₀`. Let `p` be the classes of `z` and `γ z`, for
@@ -815,9 +812,8 @@ lemma exists_basis_mulVec_mem_ideleM_smul {s : S.ResidueGL} (hγ : γ ∈ S.term
   let F : (τ → 𝔸f E) →ₗ[Ô E] Fin (𝔰.ϱ + 1) → 𝔸f E := (P * m).mulVecLin.restrictScalars (Ô E)
   let K : Submodule (Ô E) (τ → 𝔸f E) :=
     intVectors (Ô E) τ ⊓ (S.ideleM • colLattice (Ô E) P).comap F
-  have h_image : (intVectors (Ô E) τ).map F ≤ colLattice (Ô E) P := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact ⟨m *ᵥ x, hm.mulVec hx, mulVec_mulVec x P m⟩
+  have h_image : (intVectors (Ô E) τ).map F ≤ colLattice (Ô E) P :=
+    colLattice_mul_le P hm
   have h_dvd : submoduleIndex K (intVectors (Ô E) τ) ∣ S.M ^ (2 * min 𝔰.ϱ j * numInfPlaces E) :=
     calc
       submoduleIndex K (intVectors (Ô E) τ) =

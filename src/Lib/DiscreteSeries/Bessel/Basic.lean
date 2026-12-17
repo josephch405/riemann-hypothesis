@@ -335,7 +335,8 @@ namespace RealPlace
 frame (e₁, …, e_ϱ, z) and `J₁ = 𝔰.J₁`. -/
 lemma realFrameGram_eq_conjTranspose_mul (γ : 𝔰.G₁) :
     realFrameGram γ = 𝔰.frameColsᴴ * 𝔰.J₁ * (γ.val.val * 𝔰.frameCols) := by
-  simp [← Matrix.ext_iff, inclMatrix, Shape.Form.frameGram, Matrix.mul_apply, Matrix.one_apply]
+  rw [Matrix.mul_assoc, mul_inclMatrix]
+  exact Filling.frameGram_eq_frameImage _
 
 /-- Coordinates on matrices, as a continuous `ℝ`-linear map. For a set `p` of positions `(a, i)`,
 a matrix `M` goes to its complex entries in row `e_a` and column `i` for `(a, i)` in `p`,
@@ -536,6 +537,12 @@ theorem coe_embedH (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
 hermitian form. -/
 theorem conjTranspose_definiteCols_mul_self : 𝔰.definiteColsᴴ * 𝔰.definiteCols = 1 :=
   inclMatrix_gram_eq_one (by simp)
+
+/-- The matrix `J₁` of the form fixes the basis vectors `x_i` of `X₀`. -/
+theorem J₁_mul_definiteCols : 𝔰.J₁ * 𝔰.definiteCols = 𝔰.definiteCols := by
+  simp [J₁_eq, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc,
+    conjTranspose_definiteCols_mul_self,
+    inclMatrix_gram_eq_zero]
 
 /-- For `h` in the unitary group `H` of `X₀`, the element `embedH h` of `G₁` acts on the basis
 vectors `x_i` of `X₀` by the matrix `h`. -/
